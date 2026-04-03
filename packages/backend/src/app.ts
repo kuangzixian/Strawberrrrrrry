@@ -3,6 +3,7 @@ import cors from 'cors';
 import healthRoutes from './routes/health.js';
 import templateRoutes from './routes/templates.js';
 import projectRoutes from './routes/projects.js';
+import { projectTaskRoutes, taskRoutes } from './routes/tasks.js';
 
 const app = express();
 
@@ -13,6 +14,8 @@ app.use(express.json());
 app.use('/api/v1/health', healthRoutes);
 app.use('/api/v1/templates', templateRoutes);
 app.use('/api/v1/projects', projectRoutes);
+app.use('/api/v1/projects', projectTaskRoutes);
+app.use('/api/v1/tasks', taskRoutes);
 
 // Global error handler
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {

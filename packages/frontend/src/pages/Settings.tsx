@@ -54,7 +54,6 @@ const Settings: React.FC = () => {
           baseURL: config.baseURL,
           apiKey: config.apiKey,
           model: config.model,
-          systemPrompt: config.systemPrompt,
         });
       })
       .catch(() => {
@@ -270,9 +269,6 @@ const Settings: React.FC = () => {
           </Form.Item>
           <Form.Item name="model" label="模型" rules={[{ required: true, message: '请输入模型名称' }]}>
             <Input placeholder="gpt-4" />
-          </Form.Item>
-          <Form.Item name="systemPrompt" label="System Prompt">
-            <Input.TextArea rows={4} placeholder="可选的系统提示词" />
           </Form.Item>
           <Form.Item>
             <Button type="primary" onClick={handleSaveAI} loading={aiSaving}>

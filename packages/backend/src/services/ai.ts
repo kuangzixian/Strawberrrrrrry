@@ -94,7 +94,7 @@ export async function generateReview(projectId: string): Promise<string> {
 }
 
 export async function askQuestion(question: string): Promise<string> {
-  const { client, model, systemPrompt } = await getAIClient();
+  const { client, model } = await getAIClient();
 
   // Gather all data from the database as context
   const projects = await Project.find().lean();
@@ -154,10 +154,7 @@ ${currentTime}
 ${context}`;
 
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
-    {
-      role: 'system',
-      content: systemPrompt ? `${systemPrompt}\n\n## 当前时间\n${currentTime}\n\n## 系统数据\n${context}` : defaultSystemPrompt,
-    },
+    { role: 'system', content: defaultSystemPrompt },
     { role: 'user', content: question },
   ];
 

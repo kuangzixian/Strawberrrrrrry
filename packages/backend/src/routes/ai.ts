@@ -1,6 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { AIConfig } from '../models/AIConfig.js';
+import { ChatSession } from '../models/ChatHistory.js';
 import { generateSummary, generateReview, askQuestion } from '../services/ai.js';
 import { validate } from '../middleware/validate.js';
 
@@ -90,17 +91,85 @@ router.post('/review/:projectId', async (req: Request, res: Response, _next: Nex
   }
 });
 
-// POST /ask — AI Q&A with database context
+// POST /ask — AI Q&A with database context, persisted to chat session
 const askSchema = z.object({
   question: z.string().min(1),
+  sessionId: z.string().optional(),
 });
 
 router.post('/ask', validate(askSchema), async (req: Request, res: Response, _next: NextFunction) => {
   try {
-    const answer = await askQuestion(req.body.question);
-    res.json({ answer });
+    const { question, sessionId } = req.body;
+    const answer = await askQuestion(question);
+
+    let session;
+    if (sessionId) {
+      session = await ChatSession.findById(sessionId);
+      if (session) {
+        session.messages.push(
+          { role: 'user', content: question, createdAt: new Date() },
+          { role: 'ai', content: answer, createdAt: new Date() },
+        );
+        await session.save();
+      }
+    }
+
+    if (!session) {
+      const title = question.length > 30 ? question.slice(0, 30) + '...' : question;
+      session = await ChatSession.create({
+        title,
+        messages: [
+          { role: 'user', content: question, createdAt: new Date() },
+          { role: 'ai', content: answer, createdAt: new Date() },
+        ],
+      });
+    }
+
+    res.json({ answer, sessionId: String(session._id) });
   } catch (err) {
     res.status(500).json({ error: (err as Error).message });
+  }
+});
+
+// GET /chat/sessions — list chat sessions
+router.get('/chat/sessions', async (_req: Request, res: Response, next: NextFunction) => {
+  try {
+    const sessions = await ChatSession.find()
+      .select('title createdAt updatedAt')
+      .sort({ updatedAt: -1 })
+      .limit(50)
+      .lean();
+    res.json(sessions);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /chat/sessions/:id — get session with messages
+router.get('/chat/sessions/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const session = await ChatSession.findById(req.params.id as string);
+    if (!session) {
+      res.status(404).json({ error: 'Session not found' });
+      return;
+    }
+    res.json(session);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /chat/sessions/:id — delete session
+router.delete('/chat/sessions/:id', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const result = await ChatSession.findByIdAndDelete(req.params.id as string);
+    if (!result) {
+      res.status(404).json({ error: 'Session not found' });
+      return;
+    }
+    res.json({ success: true });
+  } catch (err) {
+    next(err);
   }
 });
 

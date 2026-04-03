@@ -156,8 +156,30 @@ export const generateSummary = (projectId: string) =>
 export const generateReview = (projectId: string) =>
   api.post<{ review: string }>(`/ai/review/${projectId}`).then((r) => r.data);
 
-export const askAI = (question: string) =>
-  api.post<{ answer: string }>('/ai/ask', { question }).then((r) => r.data);
+export const askAI = (question: string, sessionId?: string) =>
+  api.post<{ answer: string; sessionId: string }>('/ai/ask', { question, sessionId }).then((r) => r.data);
+
+export interface ChatSessionItem {
+  _id: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ChatSessionDetail {
+  _id: string;
+  title: string;
+  messages: Array<{ role: 'user' | 'ai'; content: string; createdAt: string }>;
+}
+
+export const getChatSessions = () =>
+  api.get<ChatSessionItem[]>('/ai/chat/sessions').then((r) => r.data);
+
+export const getChatSession = (id: string) =>
+  api.get<ChatSessionDetail>(`/ai/chat/sessions/${id}`).then((r) => r.data);
+
+export const deleteChatSession = (id: string) =>
+  api.delete(`/ai/chat/sessions/${id}`);
 
 // ---- Search ----
 

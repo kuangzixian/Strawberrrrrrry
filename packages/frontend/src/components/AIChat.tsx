@@ -1,7 +1,17 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Input, Button, Typography, Spin, Drawer, message } from 'antd';
-import { SendOutlined, RobotOutlined, UserOutlined, CloseOutlined } from '@ant-design/icons';
-import { askAI } from '../services/api';
+import { Input, Button, Typography, Spin, Drawer, List, Popconfirm, message } from 'antd';
+import {
+  SendOutlined,
+  RobotOutlined,
+  UserOutlined,
+  CloseOutlined,
+  PlusOutlined,
+  HistoryOutlined,
+  DeleteOutlined,
+  ArrowLeftOutlined,
+} from '@ant-design/icons';
+import dayjs from 'dayjs';
+import { askAI, getChatSessions, getChatSession, deleteChatSession, ChatSessionItem } from '../services/api';
 import { useIsMobile } from '../hooks/useIsMobile';
 
 const { Text } = Typography;
@@ -14,9 +24,13 @@ interface Message {
 
 const AIChat: React.FC = () => {
   const [open, setOpen] = useState(false);
+  const [view, setView] = useState<'chat' | 'history'>('chat');
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [sessionId, setSessionId] = useState<string | undefined>();
+  const [sessions, setSessions] = useState<ChatSessionItem[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
   const isMobile = useIsMobile();
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -25,6 +39,18 @@ const AIChat: React.FC = () => {
       listRef.current.scrollTop = listRef.current.scrollHeight;
     }
   }, [messages]);
+
+  const fetchSessions = async () => {
+    setSessionsLoading(true);
+    try {
+      const data = await getChatSessions();
+      setSessions(data);
+    } catch {
+      // ignore
+    } finally {
+      setSessionsLoading(false);
+    }
+  };
 
   const handleSend = async () => {
     const q = input.trim();
@@ -35,8 +61,11 @@ const AIChat: React.FC = () => {
     setLoading(true);
 
     try {
-      const { answer } = await askAI(q);
-      setMessages((prev) => [...prev, { role: 'ai', content: answer, timestamp: new Date() }]);
+      const res = await askAI(q, sessionId);
+      setMessages((prev) => [...prev, { role: 'ai', content: res.answer, timestamp: new Date() }]);
+      if (!sessionId) {
+        setSessionId(res.sessionId);
+      }
     } catch {
       message.error('AI 回答失败，请检查 AI 配置');
       setMessages((prev) => [...prev, { role: 'ai', content: '抱歉，无法获取回答。请检查 AI 配置是否正确。', timestamp: new Date() }]);
@@ -45,8 +74,94 @@ const AIChat: React.FC = () => {
     }
   };
 
+  const startNewChat = () => {
+    setMessages([]);
+    setSessionId(undefined);
+    setView('chat');
+  };
+
+  const loadSession = async (id: string) => {
+    try {
+      const session = await getChatSession(id);
+      setMessages(session.messages.map((m) => ({ role: m.role, content: m.content, timestamp: new Date(m.createdAt) })));
+      setSessionId(id);
+      setView('chat');
+    } catch {
+      message.error('加载会话失败');
+    }
+  };
+
+  const handleDeleteSession = async (id: string) => {
+    try {
+      await deleteChatSession(id);
+      setSessions((prev) => prev.filter((s) => s._id !== id));
+      if (sessionId === id) {
+        startNewChat();
+      }
+      message.success('已删除');
+    } catch {
+      message.error('删除失败');
+    }
+  };
+
+  const openHistory = () => {
+    fetchSessions();
+    setView('history');
+  };
+
+  const historyContent = (
+    <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ padding: '8px 12px', borderBottom: '1px solid #f0f0f0', display: 'flex', alignItems: 'center', gap: 8 }}>
+        <Button type="text" icon={<ArrowLeftOutlined />} onClick={() => setView('chat')} size="small" />
+        <Text strong>历史记录</Text>
+      </div>
+      <div style={{ flex: 1, overflowY: 'auto' }}>
+        <List
+          loading={sessionsLoading}
+          dataSource={sessions}
+          locale={{ emptyText: '暂无历史记录' }}
+          renderItem={(item) => (
+            <List.Item
+              style={{ padding: '10px 12px', cursor: 'pointer' }}
+              onClick={() => loadSession(item._id)}
+              actions={[
+                <Popconfirm
+                  key="del"
+                  title="确定删除？"
+                  onConfirm={(e) => { e?.stopPropagation(); handleDeleteSession(item._id); }}
+                  onCancel={(e) => e?.stopPropagation()}
+                  okText="确定"
+                  cancelText="取消"
+                >
+                  <Button
+                    type="text"
+                    danger
+                    size="small"
+                    icon={<DeleteOutlined />}
+                    onClick={(e) => e.stopPropagation()}
+                  />
+                </Popconfirm>,
+              ]}
+            >
+              <List.Item.Meta
+                title={<Text ellipsis style={{ fontSize: 13, maxWidth: 220 }}>{item.title}</Text>}
+                description={<Text type="secondary" style={{ fontSize: 11 }}>{dayjs(item.updatedAt).format('MM-DD HH:mm')}</Text>}
+              />
+            </List.Item>
+          )}
+        />
+      </div>
+    </div>
+  );
+
   const chatContent = (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+      {/* Toolbar */}
+      <div style={{ padding: '6px 12px', borderBottom: '1px solid #f0f0f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <Button type="text" icon={<PlusOutlined />} size="small" onClick={startNewChat}>新对话</Button>
+        <Button type="text" icon={<HistoryOutlined />} size="small" onClick={openHistory}>历史记录</Button>
+      </div>
+
       {/* Messages */}
       <div
         ref={listRef}
@@ -163,7 +278,6 @@ const AIChat: React.FC = () => {
 
   return (
     <>
-      {/* Floating button */}
       {!open && (
         <div
           onClick={() => setOpen(true)}
@@ -190,7 +304,6 @@ const AIChat: React.FC = () => {
         </div>
       )}
 
-      {/* Drawer */}
       <Drawer
         title={
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -209,7 +322,7 @@ const AIChat: React.FC = () => {
           body: { padding: 0, display: 'flex', flexDirection: 'column', height: '100%' },
         }}
       >
-        {chatContent}
+        {view === 'history' ? historyContent : chatContent}
       </Drawer>
     </>
   );

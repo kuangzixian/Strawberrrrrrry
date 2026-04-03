@@ -5,6 +5,7 @@ import templateRoutes from './routes/templates.js';
 import projectRoutes from './routes/projects.js';
 import { projectTaskRoutes, taskRoutes } from './routes/tasks.js';
 import channelRoutes from './routes/channels.js';
+import { startReminderScheduler } from './scheduler/reminder.js';
 
 const app = express();
 
@@ -27,5 +28,8 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
     status,
   });
 });
+
+// Start reminder scheduler
+startReminderScheduler();
 
 export default app;

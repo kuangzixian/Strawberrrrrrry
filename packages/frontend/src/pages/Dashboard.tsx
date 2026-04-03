@@ -20,6 +20,7 @@ import { PlusOutlined, ClockCircleOutlined, ProjectOutlined } from '@ant-design/
 import dayjs from 'dayjs';
 import type { Project, StageTemplate, Reminder } from '../types';
 import { getProjects, createProject, getTemplates } from '../services/api';
+import { useIsMobile } from '../hooks/useIsMobile';
 
 const { Title, Text } = Typography;
 
@@ -39,6 +40,7 @@ const allStatuses = ['active', 'completed', 'archived'] as const;
 
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
+  const isMobile = useIsMobile();
   const [projects, setProjects] = useState<Project[]>([]);
   const [templates, setTemplates] = useState<StageTemplate[]>([]);
   const [loading, setLoading] = useState(false);
@@ -162,18 +164,19 @@ const Dashboard: React.FC = () => {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-        <Title level={3} style={{ margin: 0 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
+        <Title level={3} style={{ margin: 0, fontSize: isMobile ? 18 : undefined }}>
           <ProjectOutlined style={{ marginRight: 8 }} />
           项目列表
         </Title>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}>
+        <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)} size={isMobile ? 'middle' : 'large'}>
           新建项目
         </Button>
       </div>
 
-      <div style={{ marginBottom: 16 }}>
+      <div style={{ marginBottom: 16, overflowX: 'auto' }}>
         <Segmented
+          size={isMobile ? 'small' : 'middle'}
           value={filter}
           onChange={(val) => setFilter(val as string)}
           options={[
@@ -189,9 +192,10 @@ const Dashboard: React.FC = () => {
       <div
         style={{
           display: 'flex',
-          gap: 16,
-          overflowX: 'auto',
-          minHeight: 400,
+          flexDirection: isMobile ? 'column' : 'row',
+          gap: isMobile ? 12 : 16,
+          overflowX: isMobile ? 'visible' : 'auto',
+          minHeight: isMobile ? undefined : 400,
           paddingBottom: 8,
         }}
       >
@@ -199,8 +203,8 @@ const Dashboard: React.FC = () => {
           <div
             key={status}
             style={{
-              flex: filter === 'all' ? '1 1 0' : '1 1 auto',
-              minWidth: 280,
+              flex: isMobile ? 'none' : (filter === 'all' ? '1 1 0' : '1 1 auto'),
+              minWidth: isMobile ? undefined : 280,
               maxWidth: filter !== 'all' ? '100%' : undefined,
               background: '#fafafa',
               borderRadius: 8,

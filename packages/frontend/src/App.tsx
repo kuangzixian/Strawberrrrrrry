@@ -6,6 +6,7 @@ import {
   AppstoreOutlined,
   SettingOutlined,
 } from '@ant-design/icons';
+import { useIsMobile } from './hooks/useIsMobile';
 import GlobalSearch from './components/GlobalSearch';
 import AIChat from './components/AIChat';
 import Dashboard from './pages/Dashboard';
@@ -25,28 +26,33 @@ const menuItems = [
 const AppLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const isMobile = useIsMobile();
 
   const selectedKey = menuItems.find((item) => location.pathname === item.key)?.key || '/';
 
   return (
     <Layout style={{ minHeight: '100vh' }}>
-      <Sider breakpoint="lg" collapsedWidth="80">
-        <div style={{ height: 32, margin: 16, color: '#fff', fontSize: 18, fontWeight: 'bold', textAlign: 'center' }}>
-          Strawberry PM
-        </div>
-        <Menu
-          theme="dark"
-          mode="inline"
-          selectedKeys={[selectedKey]}
-          items={menuItems}
-          onClick={({ key }) => navigate(key)}
-        />
-      </Sider>
+      {/* Desktop sidebar */}
+      {!isMobile && (
+        <Sider breakpoint="lg" collapsedWidth="80">
+          <div style={{ height: 32, margin: 16, color: '#fff', fontSize: 18, fontWeight: 'bold', textAlign: 'center' }}>
+            Strawberry PM
+          </div>
+          <Menu
+            theme="dark"
+            mode="inline"
+            selectedKeys={[selectedKey]}
+            items={menuItems}
+            onClick={({ key }) => navigate(key)}
+          />
+        </Sider>
+      )}
+
       <Layout>
         <Header
           style={{
             background: '#fff',
-            padding: '0 24px',
+            padding: isMobile ? '0 12px' : '0 24px',
             display: 'flex',
             alignItems: 'center',
             borderBottom: '1px solid #f0f0f0',
@@ -56,7 +62,10 @@ const AppLayout: React.FC = () => {
         >
           <GlobalSearch />
         </Header>
-        <Content style={{ margin: 24 }}>
+        <Content style={{
+          margin: isMobile ? 12 : 24,
+          marginBottom: isMobile ? 68 : 24,
+        }}>
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/projects/:id" element={<ProjectDetail />} />
@@ -66,6 +75,50 @@ const AppLayout: React.FC = () => {
           </Routes>
         </Content>
       </Layout>
+
+      {/* Mobile bottom navigation */}
+      {isMobile && (
+        <div
+          style={{
+            position: 'fixed',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            background: '#fff',
+            borderTop: '1px solid #f0f0f0',
+            display: 'flex',
+            justifyContent: 'space-around',
+            alignItems: 'center',
+            height: 56,
+            zIndex: 999,
+            boxShadow: '0 -2px 8px rgba(0,0,0,0.06)',
+          }}
+        >
+          {menuItems.map((item) => (
+            <div
+              key={item.key}
+              onClick={() => navigate(item.key)}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flex: 1,
+                height: '100%',
+                cursor: 'pointer',
+                color: selectedKey === item.key ? '#1677ff' : '#8c8c8c',
+                fontSize: 11,
+                gap: 2,
+                transition: 'color 0.2s',
+              }}
+            >
+              <span style={{ fontSize: 20 }}>{item.icon}</span>
+              <span>{item.label}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       <AIChat />
     </Layout>
   );

@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Input, Button, Typography, Spin, message } from 'antd';
 import { SendOutlined, RobotOutlined, UserOutlined, CloseOutlined } from '@ant-design/icons';
 import { askAI } from '../services/api';
+import { useIsMobile } from '../hooks/useIsMobile';
 
 const { Text } = Typography;
 
@@ -16,6 +17,7 @@ const AIChat: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const isMobile = useIsMobile();
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -49,10 +51,10 @@ const AIChat: React.FC = () => {
         onClick={() => setOpen(true)}
         style={{
           position: 'fixed',
-          bottom: 24,
-          right: 24,
-          width: 52,
-          height: 52,
+          bottom: isMobile ? 68 : 24,
+          right: isMobile ? 16 : 24,
+          width: 48,
+          height: 48,
           borderRadius: '50%',
           background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
           display: 'flex',
@@ -75,11 +77,12 @@ const AIChat: React.FC = () => {
     <div
       style={{
         position: 'fixed',
-        bottom: 24,
-        right: 24,
-        width: 400,
-        height: 520,
-        borderRadius: 12,
+        bottom: isMobile ? 0 : 24,
+        right: isMobile ? 0 : 24,
+        left: isMobile ? 0 : undefined,
+        width: isMobile ? '100%' : 400,
+        height: isMobile ? '100%' : 520,
+        borderRadius: isMobile ? 0 : 12,
         background: '#fff',
         boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
         display: 'flex',

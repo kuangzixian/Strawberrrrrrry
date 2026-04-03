@@ -1,6 +1,7 @@
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import healthRoutes from './routes/health.js';
+import templateRoutes from './routes/templates.js';
 
 const app = express();
 
@@ -9,6 +10,7 @@ app.use(express.json());
 
 // Routes
 app.use('/api/v1/health', healthRoutes);
+app.use('/api/v1/templates', templateRoutes);
 
 // Global error handler
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {

@@ -12,6 +12,36 @@ const api = axios.create({
   baseURL: '/api/v1',
 });
 
+// Attach token to every request
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Redirect to login on 401
+api.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    if (err.response?.status === 401 && !err.config?.url?.includes('/auth/')) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('nickname');
+      window.location.href = '/login';
+    }
+    return Promise.reject(err);
+  },
+);
+
+// ---- Auth ----
+
+export const login = (nickname: string, password: string) =>
+  api.post<{ token: string; nickname: string }>('/auth/login', { nickname, password }).then((r) => r.data);
+
+export const register = (nickname: string, password: string) =>
+  api.post<{ token: string; nickname: string }>('/auth/register', { nickname, password }).then((r) => r.data);
+
 // ---- Projects ----
 
 export const getProjects = (params?: { page?: number; limit?: number; status?: string }) =>

@@ -1,12 +1,14 @@
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import healthRoutes from './routes/health.js';
+import authRoutes from './routes/auth.js';
 import templateRoutes from './routes/templates.js';
 import projectRoutes from './routes/projects.js';
 import { projectTaskRoutes, taskRoutes } from './routes/tasks.js';
 import channelRoutes from './routes/channels.js';
 import aiRoutes from './routes/ai.js';
 import searchRoutes from './routes/search.js';
+import { authMiddleware } from './middleware/auth.js';
 import { startReminderScheduler } from './scheduler/reminder.js';
 
 const app = express();
@@ -14,8 +16,14 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-// Routes
+// Public routes (no auth required)
 app.use('/api/v1/health', healthRoutes);
+app.use('/api/v1/auth', authRoutes);
+
+// Auth middleware — all routes below require login
+app.use('/api/v1', authMiddleware);
+
+// Protected routes
 app.use('/api/v1/templates', templateRoutes);
 app.use('/api/v1/projects', projectRoutes);
 app.use('/api/v1/projects', projectTaskRoutes);

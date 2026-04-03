@@ -7,6 +7,7 @@ import {
   SettingOutlined,
 } from '@ant-design/icons';
 import GlobalSearch from './components/GlobalSearch';
+import AIChat from './components/AIChat';
 import Dashboard from './pages/Dashboard';
 import ProjectDetail from './pages/ProjectDetail';
 import TaskDetail from './pages/TaskDetail';
@@ -65,6 +66,7 @@ const AppLayout: React.FC = () => {
           </Routes>
         </Content>
       </Layout>
+      <AIChat />
     </Layout>
   );
 };

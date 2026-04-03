@@ -1,7 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { AIConfig } from '../models/AIConfig.js';
-import { generateSummary, generateReview } from '../services/ai.js';
+import { generateSummary, generateReview, askQuestion } from '../services/ai.js';
 import { validate } from '../middleware/validate.js';
 
 const router = Router();
@@ -85,6 +85,20 @@ router.post('/review/:projectId', async (req: Request, res: Response, _next: Nex
     const projectId = req.params.projectId as string;
     const review = await generateReview(projectId);
     res.json({ review });
+  } catch (err) {
+    res.status(500).json({ error: (err as Error).message });
+  }
+});
+
+// POST /ask — AI Q&A with database context
+const askSchema = z.object({
+  question: z.string().min(1),
+});
+
+router.post('/ask', validate(askSchema), async (req: Request, res: Response, _next: NextFunction) => {
+  try {
+    const answer = await askQuestion(req.body.question);
+    res.json({ answer });
   } catch (err) {
     res.status(500).json({ error: (err as Error).message });
   }

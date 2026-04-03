@@ -156,6 +156,9 @@ export const generateSummary = (projectId: string) =>
 export const generateReview = (projectId: string) =>
   api.post<{ review: string }>(`/ai/review/${projectId}`).then((r) => r.data);
 
+export const askAI = (question: string) =>
+  api.post<{ answer: string }>('/ai/ask', { question }).then((r) => r.data);
+
 // ---- Search ----
 
 export interface SearchResult {

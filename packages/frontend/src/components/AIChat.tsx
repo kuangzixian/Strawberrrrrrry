@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Input, Button, Typography, Spin, message } from 'antd';
+import { Input, Button, Typography, Spin, Drawer, message } from 'antd';
 import { SendOutlined, RobotOutlined, UserOutlined, CloseOutlined } from '@ant-design/icons';
 import { askAI } from '../services/api';
 import { useIsMobile } from '../hooks/useIsMobile';
@@ -45,73 +45,8 @@ const AIChat: React.FC = () => {
     }
   };
 
-  if (!open) {
-    return (
-      <div
-        onClick={() => setOpen(true)}
-        style={{
-          position: 'fixed',
-          bottom: isMobile ? 68 : 24,
-          right: isMobile ? 16 : 24,
-          width: 48,
-          height: 48,
-          borderRadius: '50%',
-          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          cursor: 'pointer',
-          boxShadow: '0 4px 12px rgba(102, 126, 234, 0.4)',
-          zIndex: 1000,
-          transition: 'transform 0.2s',
-        }}
-        onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.1)')}
-        onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
-      >
-        <RobotOutlined style={{ fontSize: 24, color: '#fff' }} />
-      </div>
-    );
-  }
-
-  return (
-    <div
-      style={{
-        position: 'fixed',
-        bottom: isMobile ? 0 : 24,
-        right: isMobile ? 0 : 24,
-        left: isMobile ? 0 : undefined,
-        width: isMobile ? '100%' : 400,
-        height: isMobile ? '100%' : 520,
-        borderRadius: isMobile ? 0 : 12,
-        background: '#fff',
-        boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
-        display: 'flex',
-        flexDirection: 'column',
-        zIndex: 1000,
-        overflow: 'hidden',
-      }}
-    >
-      {/* Header */}
-      <div
-        style={{
-          padding: '12px 16px',
-          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-          color: '#fff',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <RobotOutlined style={{ fontSize: 18 }} />
-          <span style={{ fontWeight: 500 }}>AI 助手</span>
-        </div>
-        <CloseOutlined
-          style={{ cursor: 'pointer', fontSize: 14 }}
-          onClick={() => setOpen(false)}
-        />
-      </div>
-
+  const chatContent = (
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       {/* Messages */}
       <div
         ref={listRef}
@@ -224,6 +159,59 @@ const AIChat: React.FC = () => {
         />
       </div>
     </div>
+  );
+
+  return (
+    <>
+      {/* Floating button */}
+      {!open && (
+        <div
+          onClick={() => setOpen(true)}
+          style={{
+            position: 'fixed',
+            bottom: isMobile ? 68 : 24,
+            right: isMobile ? 16 : 24,
+            width: 48,
+            height: 48,
+            borderRadius: '50%',
+            background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            boxShadow: '0 4px 12px rgba(102, 126, 234, 0.4)',
+            zIndex: 1000,
+            transition: 'transform 0.2s',
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.1)')}
+          onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
+        >
+          <RobotOutlined style={{ fontSize: 24, color: '#fff' }} />
+        </div>
+      )}
+
+      {/* Drawer */}
+      <Drawer
+        title={
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <RobotOutlined />
+            <span>AI 助手</span>
+          </div>
+        }
+        placement={isMobile ? 'bottom' : 'right'}
+        height={isMobile ? '85%' : undefined}
+        width={isMobile ? undefined : 400}
+        open={open}
+        onClose={() => setOpen(false)}
+        closeIcon={<CloseOutlined />}
+        maskClosable={false}
+        styles={{
+          body: { padding: 0, display: 'flex', flexDirection: 'column', height: '100%' },
+        }}
+      >
+        {chatContent}
+      </Drawer>
+    </>
   );
 };
 

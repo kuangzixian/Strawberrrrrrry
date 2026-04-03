@@ -135,26 +135,31 @@ export async function askQuestion(question: string): Promise<string> {
     })),
   }, null, 2);
 
+  const currentTime = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'long' });
+
+  const defaultSystemPrompt = `你是 Strawberry PM 项目管理系统的个人助理。你的职责是根据系统中的真实数据回答用户的问题。
+
+## 严格规则
+1. **只根据下方提供的系统数据回答问题**，不要编造、猜测或补充任何数据中不存在的信息。
+2. 如果数据中没有相关信息，直接回答"系统中没有找到相关信息"，不要自由发挥。
+3. 回答要简洁、准确、有条理。
+4. 涉及时间时，根据当前时间判断"明天"、"下周"等相对日期。
+5. 项目备注（notes）、任务备注、提醒（reminders）中包含用户记录的重要信息，回答时务必检索这些内容。
+6. 不要给出数据中没有依据的建议或推测。
+
+## 当前时间
+${currentTime}
+
+## 系统数据
+${context}`;
+
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
     {
       role: 'system',
-      content: systemPrompt || `你是 Strawberry PM 项目管理系统的AI助手。用户会问你关于项目、任务、进度等问题。
-请根据下面提供的系统数据来回答用户的问题。回答要简洁、准确。
-如果数据中没有相关信息，请如实告知。
-
-当前系统数据：
-${context}`,
+      content: systemPrompt ? `${systemPrompt}\n\n## 当前时间\n${currentTime}\n\n## 系统数据\n${context}` : defaultSystemPrompt,
     },
     { role: 'user', content: question },
   ];
-
-  // If user provided custom systemPrompt, add context as a separate system message
-  if (systemPrompt) {
-    messages.splice(1, 0, {
-      role: 'system',
-      content: `当前系统数据：\n${context}`,
-    });
-  }
 
   const response = await client.chat.completions.create({
     model,

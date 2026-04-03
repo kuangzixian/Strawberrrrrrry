@@ -238,8 +238,6 @@ Strawberrrrrrry/
 │       │   └── index.ts
 │       └── package.json
 ├── docker-compose.yml
-├── Dockerfile.frontend
-├── Dockerfile.backend
 └── README.md
 ```
 

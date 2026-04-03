@@ -6,11 +6,10 @@ const AUTH_TAG_LENGTH = 16;
 
 function getKey(): Buffer {
   const envKey = process.env.ENCRYPTION_KEY;
-  if (envKey) {
-    return Buffer.from(envKey, 'hex');
+  if (!envKey) {
+    throw new Error('ENCRYPTION_KEY environment variable is required. Generate with: openssl rand -hex 32');
   }
-  // Default key for development only
-  return Buffer.from('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef', 'hex');
+  return Buffer.from(envKey, 'hex');
 }
 
 export function encrypt(text: string): string {

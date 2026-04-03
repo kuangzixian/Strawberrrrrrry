@@ -1,7 +1,10 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'strawberry-pm-secret-key';
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  throw new Error('JWT_SECRET environment variable is required. Generate with: openssl rand -hex 32');
+}
 
 export function generateToken(userId: string, nickname: string): string {
   return jwt.sign({ userId, nickname }, JWT_SECRET, { expiresIn: '7d' });

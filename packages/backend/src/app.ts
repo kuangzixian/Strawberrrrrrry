@@ -6,6 +6,7 @@ import projectRoutes from './routes/projects.js';
 import { projectTaskRoutes, taskRoutes } from './routes/tasks.js';
 import channelRoutes from './routes/channels.js';
 import aiRoutes from './routes/ai.js';
+import searchRoutes from './routes/search.js';
 import { startReminderScheduler } from './scheduler/reminder.js';
 
 const app = express();
@@ -21,6 +22,7 @@ app.use('/api/v1/projects', projectTaskRoutes);
 app.use('/api/v1/tasks', taskRoutes);
 app.use('/api/v1/channels', channelRoutes);
 app.use('/api/v1/ai', aiRoutes);
+app.use('/api/v1/search', searchRoutes);
 
 // Global error handler
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {

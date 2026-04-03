@@ -155,3 +155,14 @@ export const generateSummary = (projectId: string) =>
 
 export const generateReview = (projectId: string) =>
   api.post<{ review: string }>(`/ai/review/${projectId}`).then((r) => r.data);
+
+// ---- Search ----
+
+export interface SearchResult {
+  projects: Array<{ _id: string; name: string; description?: string; status: string }>;
+  tasks: Array<{ _id: string; name: string; description?: string; status: string; projectId: string }>;
+  notes: Array<{ _id: string; content: string; source: string; projectId: string; projectName: string; taskId?: string }>;
+}
+
+export const search = (q: string) =>
+  api.get<SearchResult>('/search', { params: { q } }).then((r) => r.data);

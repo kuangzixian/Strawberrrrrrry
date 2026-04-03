@@ -6,13 +6,14 @@ import {
   AppstoreOutlined,
   SettingOutlined,
 } from '@ant-design/icons';
+import GlobalSearch from './components/GlobalSearch';
 import Dashboard from './pages/Dashboard';
 import ProjectDetail from './pages/ProjectDetail';
 import TaskDetail from './pages/TaskDetail';
 import Templates from './pages/Templates';
 import Settings from './pages/Settings';
 
-const { Sider, Content } = Layout;
+const { Sider, Content, Header } = Layout;
 
 const menuItems = [
   { key: '/', icon: <DashboardOutlined />, label: '仪表盘' },
@@ -41,6 +42,19 @@ const AppLayout: React.FC = () => {
         />
       </Sider>
       <Layout>
+        <Header
+          style={{
+            background: '#fff',
+            padding: '0 24px',
+            display: 'flex',
+            alignItems: 'center',
+            borderBottom: '1px solid #f0f0f0',
+            height: 56,
+            lineHeight: '56px',
+          }}
+        >
+          <GlobalSearch />
+        </Header>
         <Content style={{ margin: 24 }}>
           <Routes>
             <Route path="/" element={<Dashboard />} />

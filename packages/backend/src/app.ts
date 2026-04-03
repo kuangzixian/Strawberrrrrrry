@@ -4,6 +4,7 @@ import healthRoutes from './routes/health.js';
 import templateRoutes from './routes/templates.js';
 import projectRoutes from './routes/projects.js';
 import { projectTaskRoutes, taskRoutes } from './routes/tasks.js';
+import channelRoutes from './routes/channels.js';
 
 const app = express();
 
@@ -16,6 +17,7 @@ app.use('/api/v1/templates', templateRoutes);
 app.use('/api/v1/projects', projectRoutes);
 app.use('/api/v1/projects', projectTaskRoutes);
 app.use('/api/v1/tasks', taskRoutes);
+app.use('/api/v1/channels', channelRoutes);
 
 // Global error handler
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {

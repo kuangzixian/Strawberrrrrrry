@@ -25,7 +25,11 @@ const Login: React.FC = () => {
       message.success(mode === 'login' ? '登录成功' : '注册成功');
       navigate('/');
     } catch (err: any) {
-      const msg = err?.response?.data?.error || (mode === 'login' ? '登录失败' : '注册失败');
+      const data = err?.response?.data;
+      let msg = data?.error || (mode === 'login' ? '登录失败' : '注册失败');
+      if (data?.details?.length) {
+        msg = data.details.map((d: any) => `${d.path}: ${d.message}`).join('; ');
+      }
       message.error(msg);
     } finally {
       setLoading(false);

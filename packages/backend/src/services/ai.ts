@@ -5,7 +5,7 @@ import { Task } from '../models/Task.js';
 import { StageTemplate } from '../models/StageTemplate.js';
 import { decrypt } from '../services/encryption.js';
 
-async function getAIClient(): Promise<{ client: OpenAI; model: string; systemPrompt?: string }> {
+export async function getAIClient(): Promise<{ client: OpenAI; model: string; systemPrompt?: string }> {
   const config = await AIConfig.findOne({ isActive: true });
   if (!config) {
     throw new Error('AI not configured');

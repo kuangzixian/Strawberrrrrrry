@@ -4,6 +4,7 @@ import { Project } from '../models/Project.js';
 import { Task } from '../models/Task.js';
 import { StageTemplate } from '../models/StageTemplate.js';
 import { validate } from '../middleware/validate.js';
+import { Memory, MemorySummary } from '../models/Memory.js';
 
 const router = Router();
 
@@ -175,6 +176,8 @@ router.delete('/:id', async (req: Request, res: Response, next: NextFunction) =>
       return;
     }
     await Task.deleteMany({ projectId: req.params.id } as any);
+    await Memory.deleteMany({ projectId: req.params.id });
+    await MemorySummary.deleteMany({ projectId: req.params.id });
     await Project.findByIdAndDelete(req.params.id);
     res.status(204).send();
   } catch (err) {

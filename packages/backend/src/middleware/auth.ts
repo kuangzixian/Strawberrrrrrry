@@ -11,6 +11,14 @@ export function generateToken(userId: string, nickname: string): string {
 }
 
 export function authMiddleware(req: Request, res: Response, next: NextFunction): void {
+  // Allow internal MCP requests via API key
+  const internalKey = process.env.MCP_INTERNAL_KEY;
+  if (internalKey && req.headers['x-internal-key'] === internalKey) {
+    (req as any).user = { userId: 'mcp-internal', nickname: 'MCP' };
+    next();
+    return;
+  }
+
   const header = req.headers.authorization;
   if (!header || !header.startsWith('Bearer ')) {
     res.status(401).json({ error: '未登录' });

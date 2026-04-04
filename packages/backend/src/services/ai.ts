@@ -5,6 +5,8 @@ import { Task } from '../models/Task.js';
 import { StageTemplate } from '../models/StageTemplate.js';
 import { decrypt } from '../services/encryption.js';
 import { getAllSummariesForContext } from './memory.js';
+import { generateEmbedding, searchSimilarChunks } from './embedding.js';
+import { Document as KBDocument } from '../models/Document.js';
 
 export async function getAIClient(): Promise<{ client: OpenAI; model: string; systemPrompt?: string }> {
   const config = await AIConfig.findOne({ isActive: true });
@@ -138,6 +140,46 @@ export async function askQuestion(question: string): Promise<string> {
 
   const memorySummaries = await getAllSummariesForContext();
 
+  // Semantic search for relevant knowledge base content
+  let knowledgeContext = '';
+  try {
+    const queryEmbedding = await generateEmbedding(question);
+    const searchResults = await searchSimilarChunks(queryEmbedding, { limit: 5, minScore: 0.3 });
+
+    if (searchResults.length > 0) {
+      const docIds = [...new Set(searchResults.map((r) => r.documentId))];
+      const docs = await KBDocument.find({ _id: { $in: docIds } }).select('title docType skillRules').lean();
+      const docMap = new Map(docs.map((d: any) => [String(d._id), d]));
+
+      const knowledgeChunks = searchResults.filter((r) => docMap.get(r.documentId)?.docType === 'knowledge');
+      const skillDocIds = [...new Set(searchResults.filter((r) => docMap.get(r.documentId)?.docType === 'skill').map((r) => r.documentId))];
+
+      if (knowledgeChunks.length > 0) {
+        knowledgeContext += '\n\n## 相关知识库内容\n以下是与当前问题相关的参考资料，回答时可以引用：\n\n';
+        for (const chunk of knowledgeChunks) {
+          const title = docMap.get(chunk.documentId)?.title || '未知文档';
+          knowledgeContext += `### 来源：${title}\n${chunk.content.slice(0, 1000)}\n\n`;
+        }
+      }
+
+      if (skillDocIds.length > 0) {
+        const allRules: string[] = [];
+        for (const id of skillDocIds) {
+          const rules = docMap.get(id)?.skillRules || [];
+          allRules.push(...rules);
+        }
+        if (allRules.length > 0) {
+          knowledgeContext += '\n\n## 行为规则（来自 Skill 文档）\n以下规则必须遵守：\n';
+          allRules.forEach((rule, i) => {
+            knowledgeContext += `${i + 1}. ${rule}\n`;
+          });
+        }
+      }
+    }
+  } catch {
+    // Knowledge base search failure should not block Q&A
+  }
+
   const currentTime = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'long' });
 
   const defaultSystemPrompt = `你是 Strawberry PM 项目管理系统的个人助理。你的职责是根据系统中的真实数据回答用户的问题。
@@ -156,7 +198,8 @@ ${currentTime}
 ## 系统数据
 ${context}
 
-${memorySummaries}`;
+${memorySummaries}
+${knowledgeContext}`;
 
 
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [

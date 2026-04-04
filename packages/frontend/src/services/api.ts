@@ -8,6 +8,9 @@ import type {
   PaginatedResponse,
   Memory,
   MemorySummary,
+  KBDocument,
+  KBDocumentDetail,
+  KBDocumentChunk,
 } from '../types';
 
 const api = axios.create({
@@ -238,6 +241,31 @@ export const getMemorySummaries = (params?: { category?: string; projectId?: str
 
 export const regenerateMemorySummary = (data: { category: string; projectId?: string }) =>
   api.post<{ summary: string }>('/memories/summaries/generate', data).then((r) => r.data);
+
+// ---- Knowledge Base ----
+
+export const getDocuments = (params?: { projectId?: string; docType?: string; status?: string; global?: string; page?: number; limit?: number }) =>
+  api.get<PaginatedResponse<KBDocument>>('/documents', { params }).then((r) => r.data);
+
+export const getDocumentDetail = (id: string) =>
+  api.get<KBDocumentDetail>(`/documents/${id}`).then((r) => r.data);
+
+export const uploadDocument = (formData: FormData) =>
+  api.post<KBDocument>('/documents/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }).then((r) => r.data);
+
+export const updateDocument = (id: string, data: { title?: string; docType?: string; projectId?: string | null; skillRules?: string[] }) =>
+  api.put<KBDocument>(`/documents/${id}`, data).then((r) => r.data);
+
+export const deleteDocument = (id: string) =>
+  api.delete(`/documents/${id}`);
+
+export const reprocessDocument = (id: string) =>
+  api.post<KBDocument>(`/documents/${id}/reprocess`).then((r) => r.data);
+
+export const searchKnowledge = (data: { query: string; projectId?: string; limit?: number }) =>
+  api.post('/documents/search', data).then((r) => r.data);
 
 // ---- Search ----
 

@@ -122,3 +122,36 @@ export interface MemorySummary {
   lastGeneratedAt?: string;
   updatedAt: string;
 }
+
+export type DocType = 'knowledge' | 'skill';
+export type DocStatus = 'processing' | 'ready' | 'error';
+export type DocSource = 'web' | 'mcp';
+
+export interface KBDocument {
+  _id: string;
+  title: string;
+  originalName: string;
+  mimeType: string;
+  fileSize: number;
+  projectId?: string;
+  docType: DocType;
+  status: DocStatus;
+  summary: string;
+  skillRules?: string[];
+  errorMessage?: string;
+  source: DocSource;
+  chunkCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface KBDocumentChunk {
+  _id: string;
+  content: string;
+  chunkIndex: number;
+  metadata: { page?: number; section?: string };
+}
+
+export interface KBDocumentDetail extends KBDocument {
+  chunks: KBDocumentChunk[];
+}

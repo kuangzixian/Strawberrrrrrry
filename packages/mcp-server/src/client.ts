@@ -5,6 +5,15 @@ const http = axios.create({
   timeout: 30_000,
 });
 
+// Attach internal API key for authentication
+http.interceptors.request.use((config) => {
+  const key = process.env.MCP_INTERNAL_KEY;
+  if (key) {
+    config.headers['X-Internal-Key'] = key;
+  }
+  return config;
+});
+
 // ── Projects ────────────────────────────────────────────────
 
 export const getProjects = (params?: { page?: number; limit?: number; status?: string }) =>
@@ -148,3 +157,26 @@ export const generateSummary = (projectId: string) =>
 
 export const generateReview = (projectId: string) =>
   http.post(`/ai/review/${projectId}`).then((r) => r.data);
+
+// ── Memories ───────────────────────────────────────────────
+
+export const getMemories = (params?: { category?: string; projectId?: string; page?: number; limit?: number }) =>
+  http.get('/memories', { params }).then((r) => r.data);
+
+export const getMemory = (id: string) =>
+  http.get(`/memories/${id}`).then((r) => r.data);
+
+export const createMemory = (data: { content: string; category: string; projectId?: string; source: string; confidence?: number }) =>
+  http.post('/memories', data).then((r) => r.data);
+
+export const updateMemory = (id: string, data: { content?: string; category?: string; confidence?: number }) =>
+  http.put(`/memories/${id}`, data).then((r) => r.data);
+
+export const deleteMemory = (id: string) =>
+  http.delete(`/memories/${id}`).then((r) => r.data);
+
+export const getMemorySummaries = (params?: { category?: string; projectId?: string }) =>
+  http.get('/memories/summaries', { params }).then((r) => r.data);
+
+export const generateMemorySummary = (data: { category: string; projectId?: string }) =>
+  http.post('/memories/summaries/generate', data).then((r) => r.data);

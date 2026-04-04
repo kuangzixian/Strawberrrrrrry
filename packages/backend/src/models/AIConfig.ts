@@ -17,6 +17,8 @@ const AIConfigSchema = new Schema({
   },
   model: { type: String, required: true },
   systemPrompt: { type: String },
+  embeddingModel: { type: String, default: 'text-embedding-3-small' },
+  embeddingDimensions: { type: Number, default: 1536 },
   isActive: { type: Boolean, default: true },
 });
 

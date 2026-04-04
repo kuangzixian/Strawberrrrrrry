@@ -7,6 +7,7 @@ import {
   SettingOutlined,
   LogoutOutlined,
   BulbOutlined,
+  BookOutlined,
 } from '@ant-design/icons';
 import { useIsMobile } from './hooks/useIsMobile';
 import GlobalSearch from './components/GlobalSearch';
@@ -18,6 +19,7 @@ import Templates from './pages/Templates';
 import Settings from './pages/Settings';
 import Login from './pages/Login';
 import Memories from './pages/Memories';
+import Knowledge from './pages/Knowledge';
 
 const { Sider, Content, Header } = Layout;
 const { Text } = Typography;
@@ -25,6 +27,7 @@ const { Text } = Typography;
 const menuItems = [
   { key: '/', icon: <DashboardOutlined />, label: '仪表盘' },
   { key: '/templates', icon: <AppstoreOutlined />, label: '阶段模板' },
+  { key: '/knowledge', icon: <BookOutlined />, label: '知识库' },
   { key: '/memories', icon: <BulbOutlined />, label: '记忆' },
   { key: '/settings', icon: <SettingOutlined />, label: '设置' },
 ];
@@ -103,6 +106,7 @@ const AppLayout: React.FC = () => {
             <Route path="/projects/:id" element={<ProjectDetail />} />
             <Route path="/tasks/:id" element={<TaskDetail />} />
             <Route path="/templates" element={<Templates />} />
+            <Route path="/knowledge" element={<Knowledge />} />
             <Route path="/memories" element={<Memories />} />
             <Route path="/settings" element={<Settings />} />
           </Routes>

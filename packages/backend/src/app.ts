@@ -8,6 +8,7 @@ import { projectTaskRoutes, taskRoutes } from './routes/tasks.js';
 import channelRoutes from './routes/channels.js';
 import aiRoutes from './routes/ai.js';
 import searchRoutes from './routes/search.js';
+import memoryRoutes from './routes/memories.js';
 import { authMiddleware } from './middleware/auth.js';
 import { startReminderScheduler } from './scheduler/reminder.js';
 
@@ -31,6 +32,7 @@ app.use('/api/v1/tasks', taskRoutes);
 app.use('/api/v1/channels', channelRoutes);
 app.use('/api/v1/ai', aiRoutes);
 app.use('/api/v1/search', searchRoutes);
+app.use('/api/v1/memories', memoryRoutes);
 
 // Global error handler
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {

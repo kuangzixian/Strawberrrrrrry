@@ -21,11 +21,12 @@ import dayjs from 'dayjs';
 import type { Project, StageTemplate, Reminder } from '../types';
 import { getProjects, createProject, getTemplates } from '../services/api';
 import { useIsMobile } from '../hooks/useIsMobile';
+import { useTheme } from '../hooks/useTheme';
 
 const { Title, Text } = Typography;
 
 const statusColorMap: Record<string, string> = {
-  active: '#1677ff',
+  active: '#5e6ad2',
   completed: '#52c41a',
   archived: '#8c8c8c',
 };
@@ -41,6 +42,8 @@ const allStatuses = ['active', 'completed', 'archived'] as const;
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  const { resolved: themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const [projects, setProjects] = useState<Project[]>([]);
   const [templates, setTemplates] = useState<StageTemplate[]>([]);
   const [loading, setLoading] = useState(false);
@@ -142,7 +145,7 @@ const Dashboard: React.FC = () => {
           <div
             style={{
               height: 3,
-              background: '#f0f0f0',
+              background: isDark ? 'rgba(255,255,255,0.08)' : '#f0f0f0',
               borderRadius: 2,
               overflow: 'hidden',
             }}
@@ -206,10 +209,10 @@ const Dashboard: React.FC = () => {
               flex: isMobile ? 'none' : (filter === 'all' ? '1 1 0' : '1 1 auto'),
               minWidth: isMobile ? undefined : 280,
               maxWidth: filter !== 'all' ? '100%' : undefined,
-              background: '#fafafa',
+              background: isDark ? '#191a1b' : '#fafafa',
               borderRadius: 8,
               padding: 12,
-              border: '1px solid #f0f0f0',
+              border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #f0f0f0',
             }}
           >
             {/* Lane header */}

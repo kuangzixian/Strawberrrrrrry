@@ -8,6 +8,7 @@ import {
   FileTextOutlined,
 } from '@ant-design/icons';
 import { search, SearchResult } from '../services/api';
+import { useTheme } from '../hooks/useTheme';
 
 const { Text } = Typography;
 
@@ -29,6 +30,8 @@ const statusColorMap: Record<string, string> = {
 
 const GlobalSearch: React.FC = () => {
   const navigate = useNavigate();
+  const { resolved: themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SearchResult | null>(null);
   const [loading, setLoading] = useState(false);
@@ -101,10 +104,10 @@ const GlobalSearch: React.FC = () => {
             top: 40,
             left: 0,
             right: 0,
-            background: '#fff',
+            background: isDark ? '#191a1b' : '#fff',
             borderRadius: 8,
-            boxShadow: '0 6px 16px rgba(0,0,0,0.12)',
-            border: '1px solid #f0f0f0',
+            boxShadow: isDark ? '0 6px 16px rgba(0,0,0,0.4)' : '0 6px 16px rgba(0,0,0,0.12)',
+            border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid #f0f0f0',
             maxHeight: 480,
             overflowY: 'auto',
             zIndex: 1000,
@@ -118,7 +121,7 @@ const GlobalSearch: React.FC = () => {
 
           {results && results.projects.length > 0 && (
             <div>
-              <div style={{ padding: '8px 12px', background: '#fafafa', borderBottom: '1px solid #f0f0f0' }}>
+              <div style={{ padding: '8px 12px', background: isDark ? '#1f2022' : '#fafafa', borderBottom: isDark ? '1px solid rgba(255,255,255,0.06)' : '1px solid #f0f0f0' }}>
                 <Text type="secondary" style={{ fontSize: 12 }}>
                   <ProjectOutlined style={{ marginRight: 4 }} />
                   项目 ({results.projects.length})
@@ -131,12 +134,12 @@ const GlobalSearch: React.FC = () => {
                   style={{
                     padding: '8px 12px',
                     cursor: 'pointer',
-                    borderBottom: '1px solid #fafafa',
+                    borderBottom: isDark ? '1px solid rgba(255,255,255,0.04)' : '1px solid #fafafa',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                   }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = '#f5f5f5')}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = isDark ? 'rgba(255,255,255,0.04)' : '#f5f5f5')}
                   onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                 >
                   <div>
@@ -155,7 +158,7 @@ const GlobalSearch: React.FC = () => {
 
           {results && results.tasks.length > 0 && (
             <div>
-              <div style={{ padding: '8px 12px', background: '#fafafa', borderBottom: '1px solid #f0f0f0' }}>
+              <div style={{ padding: '8px 12px', background: isDark ? '#1f2022' : '#fafafa', borderBottom: isDark ? '1px solid rgba(255,255,255,0.06)' : '1px solid #f0f0f0' }}>
                 <Text type="secondary" style={{ fontSize: 12 }}>
                   <CheckSquareOutlined style={{ marginRight: 4 }} />
                   任务 ({results.tasks.length})
@@ -168,12 +171,12 @@ const GlobalSearch: React.FC = () => {
                   style={{
                     padding: '8px 12px',
                     cursor: 'pointer',
-                    borderBottom: '1px solid #fafafa',
+                    borderBottom: isDark ? '1px solid rgba(255,255,255,0.04)' : '1px solid #fafafa',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                   }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = '#f5f5f5')}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = isDark ? 'rgba(255,255,255,0.04)' : '#f5f5f5')}
                   onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                 >
                   <div>
@@ -192,7 +195,7 @@ const GlobalSearch: React.FC = () => {
 
           {results && results.notes.length > 0 && (
             <div>
-              <div style={{ padding: '8px 12px', background: '#fafafa', borderBottom: '1px solid #f0f0f0' }}>
+              <div style={{ padding: '8px 12px', background: isDark ? '#1f2022' : '#fafafa', borderBottom: isDark ? '1px solid rgba(255,255,255,0.06)' : '1px solid #f0f0f0' }}>
                 <Text type="secondary" style={{ fontSize: 12 }}>
                   <FileTextOutlined style={{ marginRight: 4 }} />
                   备注 ({results.notes.length})
@@ -209,9 +212,9 @@ const GlobalSearch: React.FC = () => {
                   style={{
                     padding: '8px 12px',
                     cursor: 'pointer',
-                    borderBottom: '1px solid #fafafa',
+                    borderBottom: isDark ? '1px solid rgba(255,255,255,0.04)' : '1px solid #fafafa',
                   }}
-                  onMouseEnter={(e) => (e.currentTarget.style.background = '#f5f5f5')}
+                  onMouseEnter={(e) => (e.currentTarget.style.background = isDark ? 'rgba(255,255,255,0.04)' : '#f5f5f5')}
                   onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                 >
                   <div>

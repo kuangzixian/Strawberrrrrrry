@@ -13,6 +13,7 @@ import {
 import dayjs from 'dayjs';
 import { askAI, getChatSessions, getChatSession, deleteChatSession, ChatSessionItem } from '../services/api';
 import { useIsMobile } from '../hooks/useIsMobile';
+import { useTheme } from '../hooks/useTheme';
 
 const { Text } = Typography;
 
@@ -32,6 +33,9 @@ const AIChat: React.FC = () => {
   const [sessions, setSessions] = useState<ChatSessionItem[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const isMobile = useIsMobile();
+  const { resolved: themeMode } = useTheme();
+  const isDark = themeMode === 'dark';
+  const borderColor = isDark ? 'rgba(255,255,255,0.06)' : '#f0f0f0';
   const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -111,7 +115,7 @@ const AIChat: React.FC = () => {
 
   const historyContent = (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <div style={{ padding: '8px 12px', borderBottom: '1px solid #f0f0f0', display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div style={{ padding: '8px 12px', borderBottom: `1px solid ${borderColor}`, display: 'flex', alignItems: 'center', gap: 8 }}>
         <Button type="text" icon={<ArrowLeftOutlined />} onClick={() => setView('chat')} size="small" />
         <Text strong>历史记录</Text>
       </div>
@@ -157,7 +161,7 @@ const AIChat: React.FC = () => {
   const chatContent = (
     <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
       {/* Toolbar */}
-      <div style={{ padding: '6px 12px', borderBottom: '1px solid #f0f0f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ padding: '6px 12px', borderBottom: `1px solid ${borderColor}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <Button type="text" icon={<PlusOutlined />} size="small" onClick={startNewChat}>新对话</Button>
         <Button type="text" icon={<HistoryOutlined />} size="small" onClick={openHistory}>历史记录</Button>
       </div>
@@ -200,7 +204,7 @@ const AIChat: React.FC = () => {
                 width: 28,
                 height: 28,
                 borderRadius: '50%',
-                background: msg.role === 'user' ? '#1677ff' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                background: msg.role === 'user' ? '#5e6ad2' : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -218,8 +222,8 @@ const AIChat: React.FC = () => {
                 maxWidth: '80%',
                 padding: '8px 12px',
                 borderRadius: msg.role === 'user' ? '12px 2px 12px 12px' : '2px 12px 12px 12px',
-                background: msg.role === 'user' ? '#1677ff' : '#f5f5f5',
-                color: msg.role === 'user' ? '#fff' : '#333',
+                background: msg.role === 'user' ? '#5e6ad2' : (isDark ? 'rgba(255,255,255,0.05)' : '#f5f5f5'),
+                color: msg.role === 'user' ? '#fff' : (isDark ? '#d0d6e0' : '#333'),
                 fontSize: 13,
                 lineHeight: 1.6,
                 whiteSpace: 'pre-wrap',
@@ -247,7 +251,7 @@ const AIChat: React.FC = () => {
             >
               <RobotOutlined style={{ color: '#fff', fontSize: 13 }} />
             </div>
-            <div style={{ padding: '8px 12px', background: '#f5f5f5', borderRadius: '2px 12px 12px 12px' }}>
+            <div style={{ padding: '8px 12px', background: isDark ? 'rgba(255,255,255,0.05)' : '#f5f5f5', borderRadius: '2px 12px 12px 12px' }}>
               <Spin size="small" />
               <Text type="secondary" style={{ marginLeft: 8, fontSize: 12 }}>思考中...</Text>
             </div>
@@ -256,7 +260,7 @@ const AIChat: React.FC = () => {
       </div>
 
       {/* Input */}
-      <div style={{ padding: 12, borderTop: '1px solid #f0f0f0', display: 'flex', gap: 8 }}>
+      <div style={{ padding: 12, borderTop: `1px solid ${borderColor}`, display: 'flex', gap: 8 }}>
         <Input
           value={input}
           onChange={(e) => setInput(e.target.value)}

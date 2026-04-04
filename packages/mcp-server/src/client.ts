@@ -180,3 +180,20 @@ export const getMemorySummaries = (params?: { category?: string; projectId?: str
 
 export const generateMemorySummary = (data: { category: string; projectId?: string }) =>
   http.post('/memories/summaries/generate', data).then((r) => r.data);
+
+// ── Documents ──────────────────────────────────────────────
+
+export const getDocuments = (params?: { projectId?: string; docType?: string; status?: string; page?: number; limit?: number }) =>
+  http.get('/documents', { params }).then((r) => r.data);
+
+export const getDocument = (id: string) =>
+  http.get(`/documents/${id}`).then((r) => r.data);
+
+export const uploadDocumentText = (data: { content: string; filename: string; projectId?: string; title?: string; encoding?: string }) =>
+  http.post('/documents/upload-text', data).then((r) => r.data);
+
+export const deleteDocument = (id: string) =>
+  http.delete(`/documents/${id}`).then((r) => r.data);
+
+export const searchDocuments = (data: { query: string; projectId?: string; limit?: number }) =>
+  http.post('/documents/search', data).then((r) => r.data);

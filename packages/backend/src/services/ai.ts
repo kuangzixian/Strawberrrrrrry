@@ -4,6 +4,7 @@ import { Project } from '../models/Project.js';
 import { Task } from '../models/Task.js';
 import { StageTemplate } from '../models/StageTemplate.js';
 import { decrypt } from '../services/encryption.js';
+import { getAllSummariesForContext } from './memory.js';
 
 export async function getAIClient(): Promise<{ client: OpenAI; model: string; systemPrompt?: string }> {
   const config = await AIConfig.findOne({ isActive: true });
@@ -135,6 +136,8 @@ export async function askQuestion(question: string): Promise<string> {
     })),
   }, null, 2);
 
+  const memorySummaries = await getAllSummariesForContext();
+
   const currentTime = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'long' });
 
   const defaultSystemPrompt = `你是 Strawberry PM 项目管理系统的个人助理。你的职责是根据系统中的真实数据回答用户的问题。
@@ -151,7 +154,10 @@ export async function askQuestion(question: string): Promise<string> {
 ${currentTime}
 
 ## 系统数据
-${context}`;
+${context}
+
+${memorySummaries}`;
+
 
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
     { role: 'system', content: defaultSystemPrompt },

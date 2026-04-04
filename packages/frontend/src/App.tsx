@@ -1,6 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { Layout, Menu, Button, Typography } from 'antd';
+import { ConfigProvider, Layout, Menu, Button, Typography } from 'antd';
 import {
   DashboardOutlined,
   AppstoreOutlined,
@@ -8,8 +8,12 @@ import {
   LogoutOutlined,
   BulbOutlined,
   BookOutlined,
+  SunOutlined,
+  MoonOutlined,
 } from '@ant-design/icons';
 import { useIsMobile } from './hooks/useIsMobile';
+import { ThemeProvider, useTheme } from './hooks/useTheme';
+import { lightTheme, darkTheme } from './theme';
 import GlobalSearch from './components/GlobalSearch';
 import AIChat from './components/AIChat';
 import Dashboard from './pages/Dashboard';
@@ -44,6 +48,7 @@ const AppLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useIsMobile();
+  const { resolved, mode, setMode } = useTheme();
 
   const selectedKey = menuItems.find((item) => location.pathname === item.key)?.key || '/';
   const nickname = localStorage.getItem('nickname') || '';
@@ -81,18 +86,26 @@ const AppLayout: React.FC = () => {
       <Layout>
         <Header
           style={{
-            background: '#fff',
+            background: resolved === 'dark' ? '#0f1011' : '#fff',
             padding: isMobile ? '0 12px' : '0 24px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            borderBottom: '1px solid #f0f0f0',
+            borderBottom: resolved === 'dark' ? '1px solid rgba(255,255,255,0.06)' : '1px solid #f0f0f0',
             height: 56,
             lineHeight: '56px',
             gap: 12,
           }}
         >
           <GlobalSearch />
+          <Button
+            type="text"
+            size="small"
+            icon={resolved === 'dark' ? <SunOutlined /> : <MoonOutlined />}
+            onClick={() => setMode(resolved === 'dark' ? 'light' : 'dark')}
+            title={`当前: ${mode === 'system' ? '跟随系统' : mode === 'dark' ? '暗色' : '亮色'}，点击切换`}
+            style={{ flexShrink: 0 }}
+          />
           {isMobile && (
             <Button type="text" size="small" icon={<LogoutOutlined />} onClick={handleLogout} style={{ flexShrink: 0 }} />
           )}
@@ -120,14 +133,14 @@ const AppLayout: React.FC = () => {
             bottom: 0,
             left: 0,
             right: 0,
-            background: '#fff',
-            borderTop: '1px solid #f0f0f0',
+            background: resolved === 'dark' ? '#0f1011' : '#fff',
+            borderTop: resolved === 'dark' ? '1px solid rgba(255,255,255,0.06)' : '1px solid #f0f0f0',
             display: 'flex',
             justifyContent: 'space-around',
             alignItems: 'center',
             height: 56,
             zIndex: 999,
-            boxShadow: '0 -2px 8px rgba(0,0,0,0.06)',
+            boxShadow: resolved === 'dark' ? '0 -2px 8px rgba(0,0,0,0.3)' : '0 -2px 8px rgba(0,0,0,0.06)',
           }}
         >
           {menuItems.map((item) => (
@@ -142,7 +155,7 @@ const AppLayout: React.FC = () => {
                 flex: 1,
                 height: '100%',
                 cursor: 'pointer',
-                color: selectedKey === item.key ? '#1677ff' : '#8c8c8c',
+                color: selectedKey === item.key ? '#7170ff' : (resolved === 'dark' ? '#8a8f98' : '#8c8c8c'),
                 fontSize: 11,
                 gap: 2,
                 transition: 'color 0.2s',
@@ -160,17 +173,28 @@ const AppLayout: React.FC = () => {
   );
 };
 
+const AppInner: React.FC = () => {
+  const { resolved } = useTheme();
+  return (
+    <ConfigProvider theme={resolved === 'dark' ? darkTheme : lightTheme}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login />} />
+          <Route path="/*" element={
+            <RequireAuth>
+              <AppLayout />
+            </RequireAuth>
+          } />
+        </Routes>
+      </BrowserRouter>
+    </ConfigProvider>
+  );
+};
+
 const App: React.FC = () => (
-  <BrowserRouter>
-    <Routes>
-      <Route path="/login" element={<Login />} />
-      <Route path="/*" element={
-        <RequireAuth>
-          <AppLayout />
-        </RequireAuth>
-      } />
-    </Routes>
-  </BrowserRouter>
+  <ThemeProvider>
+    <AppInner />
+  </ThemeProvider>
 );
 
 export default App;

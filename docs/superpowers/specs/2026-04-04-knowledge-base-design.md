@@ -54,7 +54,7 @@ A document processing pipeline with:
   documentId: ObjectId         // References Document
   content: string              // Chunk text content
   chunkIndex: number           // Order within document
-  embedding: number[]          // Vector (1536 dimensions, text-embedding-3-small)
+  embedding: number[]          // Vector dimensions determined by AIConfig.embeddingDimensions
   metadata: {
     page?: number              // PDF page number
     section?: string           // Section heading
@@ -103,10 +103,22 @@ When a project is deleted, all `Document` and `DocumentChunk` records with that 
 
 ## 3. Vector Search & AI Integration
 
+### Embedding Configuration
+
+Extend the existing `AIConfig` model with embedding-specific fields:
+
+```typescript
+// Add to AIConfigSchema in packages/backend/src/models/AIConfig.ts
+embeddingModel: { type: String, default: 'text-embedding-3-small' }
+embeddingDimensions: { type: Number, default: 1536 }
+```
+
+The `DocumentChunk.embedding` array length is determined by `embeddingDimensions` (not hardcoded).
+
 ### Embedding Generation
 
-- Use existing `AIConfig` (baseURL + apiKey) to call OpenAI-compatible `/embeddings` endpoint
-- Model: `text-embedding-3-small` (1536 dimensions)
+- Use `AIConfig` baseURL + apiKey + embeddingModel to call `/embeddings` endpoint
+- Batch embedding requests: send up to 20 chunks per API call to reduce round trips
 - One embedding per chunk, stored in `DocumentChunk.embedding`
 
 ### Retrieval Flow (during AI Q&A)
@@ -148,7 +160,7 @@ The following rules must be followed:
 ### MongoDB Vector Search
 
 - Use `$vectorSearch` aggregation stage if available (MongoDB 7.0.2+ or Atlas)
-- Fallback: load all chunk embeddings for the query scope, compute cosine similarity in application layer (acceptable for small document volumes)
+- Fallback: load chunk embeddings scoped by `projectId` (or global only), compute cosine similarity in application layer. Acceptable up to ~500 chunks; beyond that, recommend enabling MongoDB vector search or Atlas. Add a `projectId` filter to limit candidate set.
 
 ---
 
@@ -174,18 +186,58 @@ Route prefix: `/api/v1/documents` (registered in `app.ts` under auth middleware)
 |--------|------|-------------|
 | `POST` | `/api/v1/documents/search` | Semantic search. Body: `{ query, projectId?, limit? }`. Returns relevant chunks with scores. |
 
+### Validation Schemas (Zod)
+
+```typescript
+const uploadTextSchema = z.object({
+  content: z.string().min(1),
+  filename: z.string().min(1),
+  projectId: z.string().optional(),
+  title: z.string().optional(),
+  encoding: z.enum(['text', 'base64']).optional().default('text'),
+});
+
+const updateSchema = z.object({
+  title: z.string().min(1).optional(),
+  docType: z.enum(['knowledge', 'skill']).optional(),
+  projectId: z.string().nullable().optional(),
+  skillRules: z.array(z.string()).optional(),
+});
+
+const searchSchema = z.object({
+  query: z.string().min(1),
+  projectId: z.string().optional(),
+  limit: z.number().min(1).max(20).optional().default(5),
+});
+```
+
 ### File Upload
 
 - Use `multer` middleware for multipart upload
-- Store files in `uploads/` directory (local)
+- Store files in `packages/backend/uploads/` directory (created on startup if missing, added to `.gitignore`)
 - Max file size: 20MB
 - Validate mime type against supported formats
+
+### Base64 Upload Flow (for MCP)
+
+MCP tool sends `{ content: "<base64>", filename: "doc.pdf", encoding: "base64" }` → backend decodes base64 to buffer → writes to `uploads/` → proceeds with normal parsing pipeline. Text-format uploads (`encoding: 'text'` or omitted) write content directly as a text file.
 
 ### Async Processing
 
 - Upload endpoints return immediately with Document (status: `processing`)
 - Background processing: parse → classify → chunk → embed → update status to `ready` or `error`
+- On processing error: update status to `error`, set `errorMessage`, clean up any partial chunks
 - Frontend polls document status until ready
+
+### Startup Recovery
+
+On server boot, find all documents with `status: 'processing'` and mark them as `error` with message "Processing interrupted, please reprocess." The user can then trigger `/reprocess` from the UI.
+
+### File Cleanup
+
+- DELETE endpoint must remove the physical file from `uploads/`
+- On processing error, keep the file (needed for reprocessing)
+- Cascade delete on project deletion must also remove physical files
 
 ---
 
@@ -304,9 +356,10 @@ Responsibilities:
 - `packages/frontend/src/pages/Knowledge.tsx` — Knowledge base management page
 
 ### Modified Files
-- `packages/backend/src/app.ts` — Register document routes
+- `packages/backend/src/app.ts` — Register document routes + startup recovery
+- `packages/backend/src/models/AIConfig.ts` — Add embeddingModel + embeddingDimensions fields
 - `packages/backend/src/services/ai.ts` — Add semantic search + injection into askQuestion
-- `packages/backend/src/routes/projects.ts` — Cascade delete documents on project deletion
+- `packages/backend/src/routes/projects.ts` — Cascade delete documents + files on project deletion
 - `packages/mcp-server/src/client.ts` — Add document API client methods
 - `packages/mcp-server/src/index.ts` — Register document tools
 - `packages/frontend/src/types/index.ts` — Add Document/DocumentChunk types
@@ -318,4 +371,5 @@ Responsibilities:
 - `mammoth` — Word document text extraction
 - `csv-parse` — CSV parsing
 - `xlsx` — Excel parsing
-- `multer` — File upload middleware
+- `multer` + `@types/multer` — File upload middleware
+- Note: `openai` package (already installed) handles embedding API calls, no new dependency needed

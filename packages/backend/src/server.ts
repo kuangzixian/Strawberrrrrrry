@@ -2,6 +2,9 @@ import 'dotenv/config';
 import mongoose from 'mongoose';
 import app from './app.js';
 import { StageTemplate } from './models/StageTemplate.js';
+import { Document, DocumentChunk } from './models/Document.js';
+import fs from 'fs';
+import path from 'path';
 
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/strawberry';
 const PORT = process.env.PORT || 4000;
@@ -42,6 +45,20 @@ mongoose
   .then(async () => {
     console.log('Connected to MongoDB');
     await seedDefaultTemplates();
+
+    // Ensure uploads directory exists
+    const uploadsDir = path.resolve(new URL('.', import.meta.url).pathname, '../../uploads');
+    if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+
+    // Recover interrupted document processing
+    const interrupted = await Document.updateMany(
+      { status: 'processing' },
+      { $set: { status: 'error', errorMessage: 'Processing interrupted, please reprocess.' } },
+    );
+    if (interrupted.modifiedCount > 0) {
+      console.log(`Recovered ${interrupted.modifiedCount} interrupted document(s)`);
+    }
+
     app.listen(PORT, () => {
       console.log(`Server listening on port ${PORT}`);
     });

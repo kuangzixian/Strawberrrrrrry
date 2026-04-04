@@ -5,6 +5,7 @@ import { Task } from '../models/Task.js';
 import { StageTemplate } from '../models/StageTemplate.js';
 import { validate } from '../middleware/validate.js';
 import { Memory, MemorySummary } from '../models/Memory.js';
+import { Document as KBDocument, DocumentChunk } from '../models/Document.js';
 
 const router = Router();
 
@@ -178,6 +179,13 @@ router.delete('/:id', async (req: Request, res: Response, next: NextFunction) =>
     await Task.deleteMany({ projectId: req.params.id } as any);
     await Memory.deleteMany({ projectId: req.params.id });
     await MemorySummary.deleteMany({ projectId: req.params.id });
+    // Delete knowledge base documents and their files
+    const kbDocs = await KBDocument.find({ projectId: req.params.id }).select('filePath').lean();
+    for (const d of kbDocs) {
+      try { const fsp = await import('fs/promises'); await fsp.unlink(d.filePath); } catch {}
+    }
+    await DocumentChunk.deleteMany({ documentId: { $in: kbDocs.map((d) => d._id) } });
+    await KBDocument.deleteMany({ projectId: req.params.id });
     await Project.findByIdAndDelete(req.params.id);
     res.status(204).send();
   } catch (err) {

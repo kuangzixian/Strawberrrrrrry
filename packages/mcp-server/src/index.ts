@@ -9,6 +9,7 @@ import { registerStageTools } from './tools/stages.js';
 import { registerContactTools } from './tools/contacts.js';
 import { registerChannelTools } from './tools/channels.js';
 import { registerAITools } from './tools/ai.js';
+import { registerMemoryTools } from './tools/memories.js';
 
 const server = new McpServer({
   name: 'strawberry-pm',
@@ -24,6 +25,7 @@ registerStageTools(server);
 registerContactTools(server);
 registerChannelTools(server);
 registerAITools(server);
+registerMemoryTools(server);
 
 // Start the server with stdio transport
 const transport = new StdioServerTransport();

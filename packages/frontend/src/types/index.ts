@@ -95,3 +95,30 @@ export interface PaginatedResponse<T> {
   page: number;
   limit: number;
 }
+
+export type MemoryCategory = 'preference' | 'rule' | 'fact' | 'decision';
+export type MemorySource = 'ai' | 'user';
+
+export interface Memory {
+  _id: string;
+  content: string;
+  category: MemoryCategory;
+  projectId?: string;
+  source: MemorySource;
+  confidence: number;
+  verified: boolean;
+  lastVerifiedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MemorySummary {
+  _id: string;
+  category: MemoryCategory;
+  projectId?: string;
+  summary: string;
+  memoryCount: number;
+  stale: boolean;
+  lastGeneratedAt?: string;
+  updatedAt: string;
+}

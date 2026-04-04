@@ -6,6 +6,8 @@ import type {
   NotificationChannel,
   AIConfig,
   PaginatedResponse,
+  Memory,
+  MemorySummary,
 } from '../types';
 
 const api = axios.create({
@@ -210,6 +212,32 @@ export const getChatSession = (id: string) =>
 
 export const deleteChatSession = (id: string) =>
   api.delete(`/ai/chat/sessions/${id}`);
+
+// ---- Memories ----
+
+export const getMemories = (params?: { category?: string; projectId?: string; verified?: string; source?: string; global?: string; page?: number; limit?: number }) =>
+  api.get<PaginatedResponse<Memory>>('/memories', { params }).then((r) => r.data);
+
+export const getMemory = (id: string) =>
+  api.get<Memory>(`/memories/${id}`).then((r) => r.data);
+
+export const createMemory = (data: { content: string; category: string; projectId?: string; source: string; confidence?: number }) =>
+  api.post<Memory>('/memories', data).then((r) => r.data);
+
+export const updateMemory = (id: string, data: { content?: string; category?: string; confidence?: number; projectId?: string | null }) =>
+  api.put<Memory>(`/memories/${id}`, data).then((r) => r.data);
+
+export const verifyMemory = (id: string) =>
+  api.patch<Memory>(`/memories/${id}/verify`).then((r) => r.data);
+
+export const deleteMemory = (id: string) =>
+  api.delete(`/memories/${id}`);
+
+export const getMemorySummaries = (params?: { category?: string; projectId?: string }) =>
+  api.get<MemorySummary[]>('/memories/summaries', { params }).then((r) => r.data);
+
+export const regenerateMemorySummary = (data: { category: string; projectId?: string }) =>
+  api.post<{ summary: string }>('/memories/summaries/generate', data).then((r) => r.data);
 
 // ---- Search ----
 

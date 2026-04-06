@@ -123,4 +123,67 @@ describe('Projects', () => {
     expect(res.status).toBe(200);
     expect(res.body.notes).toHaveLength(0);
   });
+
+  describe('Import from Document', () => {
+    it('POST /api/v1/projects/import-confirm should create project from analysis', async () => {
+      const res = await request(app)
+        .post('/api/v1/projects/import-confirm')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          name: 'Imported Project',
+          description: 'Created from document',
+          stages: [
+            { name: 'Research', order: 0 },
+            { name: 'Development', order: 1 },
+          ],
+          tasks: [
+            { name: 'Survey users', description: 'Conduct user surveys', stageName: 'Research' },
+            { name: 'Build prototype', description: '', stageName: 'Development' },
+          ],
+          notes: ['Important constraint: budget is limited'],
+          reminders: [{ title: 'Project deadline', datetime: '2026-05-01T09:00:00' }],
+        });
+      expect(res.status).toBe(201);
+      expect(res.body.name).toBe('Imported Project');
+      expect(res.body.stages).toHaveLength(2);
+      expect(res.body.notes).toHaveLength(1);
+      expect(res.body.reminders).toHaveLength(1);
+    });
+
+    it('POST /api/v1/projects/import-confirm should reject empty stages', async () => {
+      const res = await request(app)
+        .post('/api/v1/projects/import-confirm')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          name: 'Bad Import',
+          stages: [],
+          tasks: [],
+        });
+      expect(res.status).toBe(400);
+    });
+
+    it('POST /api/v1/projects/import-confirm should create tasks linked to stages', async () => {
+      const res = await request(app)
+        .post('/api/v1/projects/import-confirm')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          name: 'Task Linking Test',
+          stages: [
+            { name: 'Phase A', order: 0 },
+            { name: 'Phase B', order: 1 },
+          ],
+          tasks: [
+            { name: 'Task in A', description: '', stageName: 'Phase A' },
+            { name: 'Task in B', description: 'second phase', stageName: 'Phase B' },
+          ],
+        });
+      expect(res.status).toBe(201);
+
+      // Verify tasks were created
+      const tasksRes = await request(app)
+        .get(`/api/v1/projects/${res.body._id}/tasks`)
+        .set('Authorization', `Bearer ${token}`);
+      expect(tasksRes.body.data).toHaveLength(2);
+    });
+  });
 });

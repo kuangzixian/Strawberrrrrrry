@@ -70,7 +70,9 @@ router.post('/upload', upload.single('file'), async (req: Request, res: Response
       return;
     }
 
-    const ext = path.extname(req.file.originalname).toLowerCase();
+    // Decode non-ASCII filenames (multer uses latin1 for originalname)
+    const originalName = Buffer.from(req.file.originalname, 'latin1').toString('utf8');
+    const ext = path.extname(originalName).toLowerCase();
     const mime = EXT_TO_MIMETYPE[ext] || req.file.mimetype;
 
     // Rename to preserve extension
@@ -78,8 +80,8 @@ router.post('/upload', upload.single('file'), async (req: Request, res: Response
     await fs.rename(req.file.path, newPath);
 
     const doc = await Document.create({
-      title: req.body.title || req.file.originalname,
-      originalName: req.file.originalname,
+      title: req.body.title || originalName,
+      originalName,
       mimeType: mime,
       fileSize: req.file.size,
       filePath: newPath,

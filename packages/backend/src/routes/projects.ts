@@ -121,7 +121,8 @@ router.post('/import-analyze', importUpload.single('file'), async (req: Request,
       res.status(400).json({ error: 'No file provided' });
       return;
     }
-    const ext = path.extname(req.file.originalname).toLowerCase();
+    const originalName = Buffer.from(req.file.originalname, 'latin1').toString('utf8');
+    const ext = path.extname(originalName).toLowerCase();
     filePath = req.file.path + ext;
     await fs.rename(req.file.path, filePath);
 

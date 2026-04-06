@@ -214,3 +214,76 @@ ${knowledgeContext}`;
 
   return response.choices[0]?.message?.content || '无法获取回答';
 }
+
+export interface ImportAnalysis {
+  name: string;
+  description: string;
+  stages: { name: string; order: number }[];
+  tasks: { name: string; description: string; stageName: string }[];
+  notes: string[];
+  reminders: { title: string; datetime: string }[];
+}
+
+export async function analyzeDocumentForProject(text: string): Promise<ImportAnalysis> {
+  const { client, model } = await getAIClient();
+
+  const systemPrompt = `你是一个项目分析助手。分析用户提供的文档内容，从中提取项目管理相关信息。
+
+你必须返回严格的 JSON 格式（不要 markdown 代码块），结构如下：
+{
+  "name": "项目名称（从文档标题或内容推断）",
+  "description": "项目简要描述",
+  "stages": [{"name": "阶段名", "order": 0}, ...],
+  "tasks": [{"name": "任务名", "description": "任务描述", "stageName": "所属阶段名"}, ...],
+  "notes": ["关键备注信息1", "关键备注信息2"],
+  "reminders": [{"title": "提醒标题", "datetime": "2026-04-10T09:00:00"}, ...]
+}
+
+规则：
+1. stages 至少包含 2 个阶段，从文档中推断工作流程。如果文档没有明确的阶段，使用通用阶段（规划、执行、验收）。
+2. tasks 应该是具体可执行的工作项，每个任务关联到一个阶段。
+3. notes 提取文档中的关键约束、背景信息、注意事项。
+4. reminders 仅当文档中有明确的截止日期或时间节点时才填写，datetime 用 ISO 格式。没有则返回空数组。
+5. 只根据文档内容提取，不要编造信息。`;
+
+  const response = await client.chat.completions.create({
+    model,
+    messages: [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: `请分析以下文档：\n\n${text.slice(0, 8000)}` },
+    ],
+  });
+
+  const content = response.choices[0]?.message?.content || '';
+  const jsonStr = content.replace(/^```(?:json)?\s*\n?/, '').replace(/\n?```\s*$/, '').trim();
+
+  try {
+    const parsed = JSON.parse(jsonStr);
+    return {
+      name: parsed.name || '未命名项目',
+      description: parsed.description || '',
+      stages: Array.isArray(parsed.stages) ? parsed.stages : [{ name: '规划', order: 0 }, { name: '执行', order: 1 }, { name: '完成', order: 2 }],
+      tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
+      notes: Array.isArray(parsed.notes) ? parsed.notes : [],
+      reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
+    };
+  } catch {
+    const retry = await client.chat.completions.create({
+      model,
+      messages: [
+        { role: 'system', content: '你必须只返回纯 JSON，不要任何其他文字或 markdown 标记。' },
+        { role: 'user', content: `请将以下文档分析为项目结构 JSON：\n\n${text.slice(0, 4000)}` },
+      ],
+    });
+    const retryContent = (retry.choices[0]?.message?.content || '').replace(/^```(?:json)?\s*\n?/, '').replace(/\n?```\s*$/, '').trim();
+    const retryParsed = JSON.parse(retryContent);
+    return {
+      name: retryParsed.name || '未命名项目',
+      description: retryParsed.description || '',
+      stages: Array.isArray(retryParsed.stages) ? retryParsed.stages : [{ name: '规划', order: 0 }, { name: '执行', order: 1 }, { name: '完成', order: 2 }],
+      tasks: Array.isArray(retryParsed.tasks) ? retryParsed.tasks : [],
+      notes: Array.isArray(retryParsed.notes) ? retryParsed.notes : [],
+      reminders: Array.isArray(retryParsed.reminders) ? retryParsed.reminders : [],
+    };
+  }
+}

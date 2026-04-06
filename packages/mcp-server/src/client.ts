@@ -197,3 +197,11 @@ export const deleteDocument = (id: string) =>
 
 export const searchDocuments = (data: { query: string; projectId?: string; limit?: number }) =>
   http.post('/documents/search', data).then((r) => r.data);
+
+// ── Project Import ─────────────────────────────────────────
+
+export const importAnalyzeText = (data: { content: string; filename: string; encoding?: string }) =>
+  http.post('/projects/import-analyze-text', data).then((r) => r.data);
+
+export const importConfirm = (data: Record<string, unknown>) =>
+  http.post('/projects/import-confirm', data).then((r) => r.data);

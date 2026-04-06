@@ -69,4 +69,19 @@ export function registerProjectTools(server: McpServer) {
       return { content: [{ type: 'text' as const, text: 'Project deleted successfully.' }] };
     },
   );
+
+  server.tool(
+    'import_project_from_document',
+    'Analyze a document and create a project from it / 从文档分析并创建项目',
+    {
+      content: z.string().describe('Document content (text or base64)'),
+      filename: z.string().describe('Filename with extension, e.g. "plan.md"'),
+      encoding: z.enum(['text', 'base64']).optional().describe('Content encoding (default: text)'),
+    },
+    async ({ content, filename, encoding }) => {
+      const { analysis } = await client.importAnalyzeText({ content, filename, encoding });
+      const project = await client.importConfirm(analysis);
+      return { content: [{ type: 'text' as const, text: JSON.stringify({ analysis, project }, null, 2) }] };
+    },
+  );
 }

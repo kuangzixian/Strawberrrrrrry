@@ -88,7 +88,7 @@ const AIInsights: React.FC<AIInsightsProps> = ({ projectId, notes, onRefresh }) 
                 </Space>
               }
               description={
-                <div style={{ whiteSpace: 'pre-wrap', color: '#333' }}>{note.content}</div>
+                <div style={{ whiteSpace: 'pre-wrap' }}>{note.content}</div>
               }
             />
           </List.Item>

@@ -12,6 +12,8 @@ const configSchema = z.object({
   apiKey: z.string().min(1),
   model: z.string().min(1),
   systemPrompt: z.string().optional(),
+  embeddingModel: z.string().optional(),
+  embeddingDimensions: z.number().int().min(1).optional(),
 });
 
 // GET /config — get active AI config (mask apiKey)
@@ -46,6 +48,12 @@ router.put('/config', validate(configSchema), async (req: Request, res: Response
       existing.model = req.body.model;
       if (req.body.systemPrompt !== undefined) {
         existing.systemPrompt = req.body.systemPrompt;
+      }
+      if (req.body.embeddingModel !== undefined) {
+        (existing as any).embeddingModel = req.body.embeddingModel;
+      }
+      if (req.body.embeddingDimensions !== undefined) {
+        (existing as any).embeddingDimensions = req.body.embeddingDimensions;
       }
       await existing.save();
       const obj = existing.toJSON();

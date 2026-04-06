@@ -86,6 +86,8 @@ export interface AIConfig {
   apiKey: string;
   model: string;
   systemPrompt?: string;
+  embeddingModel?: string;
+  embeddingDimensions?: number;
   isActive: boolean;
 }
 

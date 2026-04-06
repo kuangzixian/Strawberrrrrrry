@@ -54,6 +54,8 @@ const Settings: React.FC = () => {
           baseURL: config.baseURL,
           apiKey: config.apiKey,
           model: config.model,
+          embeddingModel: config.embeddingModel || 'text-embedding-3-small',
+          embeddingDimensions: config.embeddingDimensions || 1536,
         });
       })
       .catch(() => {
@@ -65,6 +67,9 @@ const Settings: React.FC = () => {
   const handleSaveAI = async () => {
     try {
       const values = await aiForm.validateFields();
+      if (values.embeddingDimensions) {
+        values.embeddingDimensions = Number(values.embeddingDimensions);
+      }
       setAiSaving(true);
       await updateAIConfig(values);
       message.success('AI配置已保存');
@@ -269,6 +274,12 @@ const Settings: React.FC = () => {
           </Form.Item>
           <Form.Item name="model" label="模型" rules={[{ required: true, message: '请输入模型名称' }]}>
             <Input placeholder="gpt-4" />
+          </Form.Item>
+          <Form.Item name="embeddingModel" label="Embedding 模型">
+            <Input placeholder="text-embedding-3-small" />
+          </Form.Item>
+          <Form.Item name="embeddingDimensions" label="Embedding 维度">
+            <Input type="number" placeholder="1536" />
           </Form.Item>
           <Form.Item>
             <Button type="primary" onClick={handleSaveAI} loading={aiSaving}>

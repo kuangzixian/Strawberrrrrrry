@@ -6,6 +6,11 @@ import { StageTemplate } from '../models/StageTemplate.js';
 import { validate } from '../middleware/validate.js';
 import { Memory, MemorySummary } from '../models/Memory.js';
 import { Document as KBDocument, DocumentChunk } from '../models/Document.js';
+import multer from 'multer';
+import path from 'path';
+import fs from 'fs/promises';
+import { parseDocument, EXT_TO_MIMETYPE } from '../services/parser.js';
+import { analyzeDocumentForProject } from '../services/ai.js';
 
 const router = Router();
 
@@ -55,6 +60,44 @@ const stageIndexSchema = z.object({
   stageIndex: z.number().int().min(0),
 });
 
+// --- Import schemas ---
+const importAnalysisSchema = z.object({
+  name: z.string().min(1),
+  description: z.string().optional().default(''),
+  stages: z.array(z.object({
+    name: z.string().min(1),
+    order: z.number(),
+  })).min(1),
+  tasks: z.array(z.object({
+    name: z.string().min(1),
+    description: z.string().optional().default(''),
+    stageName: z.string(),
+  })),
+  notes: z.array(z.string()).optional().default([]),
+  reminders: z.array(z.object({
+    title: z.string().min(1),
+    datetime: z.string(),
+  })).optional().default([]),
+});
+
+const importAnalyzeTextSchema = z.object({
+  content: z.string().min(1),
+  filename: z.string().min(1),
+  encoding: z.enum(['text', 'base64']).optional().default('text'),
+});
+
+const UPLOADS_DIR = path.resolve(new URL('.', import.meta.url).pathname, '../../uploads');
+
+const importUpload = multer({
+  dest: UPLOADS_DIR,
+  limits: { fileSize: 20 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (EXT_TO_MIMETYPE[ext]) cb(null, true);
+    else cb(new Error('Unsupported file format'));
+  },
+});
+
 // --- Helper: update stage statuses based on current stage index ---
 
 function updateStageStatuses(stages: any[], currentIndex: number) {
@@ -68,6 +111,111 @@ function updateStageStatuses(stages: any[], currentIndex: number) {
     }
   }
 }
+
+// --- Import from Document ---
+
+router.post('/import-analyze', importUpload.single('file'), async (req: Request, res: Response, next: NextFunction) => {
+  let filePath: string | null = null;
+  try {
+    if (!req.file) {
+      res.status(400).json({ error: 'No file provided' });
+      return;
+    }
+    const ext = path.extname(req.file.originalname).toLowerCase();
+    filePath = req.file.path + ext;
+    await fs.rename(req.file.path, filePath);
+
+    const { text } = await parseDocument(filePath, '');
+    if (!text.trim()) {
+      res.status(400).json({ error: 'Document is empty or could not be parsed' });
+      return;
+    }
+    const analysis = await analyzeDocumentForProject(text);
+    res.json({ analysis });
+  } catch (err) {
+    next(err);
+  } finally {
+    if (filePath) { try { await fs.unlink(filePath); } catch {} }
+    else if (req.file?.path) { try { await fs.unlink(req.file.path); } catch {} }
+  }
+});
+
+router.post('/import-analyze-text', validate(importAnalyzeTextSchema), async (req: Request, res: Response, next: NextFunction) => {
+  let filePath: string | null = null;
+  try {
+    const { content, filename, encoding } = req.body;
+    const ext = path.extname(filename).toLowerCase();
+    if (!EXT_TO_MIMETYPE[ext]) {
+      res.status(400).json({ error: `Unsupported file format: ${ext}` });
+      return;
+    }
+    filePath = path.join(UPLOADS_DIR, `${Date.now()}-import-${filename}`);
+    if (encoding === 'base64') {
+      await fs.writeFile(filePath, Buffer.from(content, 'base64'));
+    } else {
+      await fs.writeFile(filePath, content, 'utf-8');
+    }
+    const { text } = await parseDocument(filePath, '');
+    if (!text.trim()) {
+      res.status(400).json({ error: 'Document is empty or could not be parsed' });
+      return;
+    }
+    const analysis = await analyzeDocumentForProject(text);
+    res.json({ analysis });
+  } catch (err) {
+    next(err);
+  } finally {
+    if (filePath) { try { await fs.unlink(filePath); } catch {} }
+  }
+});
+
+router.post('/import-confirm', validate(importAnalysisSchema), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { name, description, stages, tasks, notes, reminders } = req.body;
+    const sortedStages = stages.sort((a: any, b: any) => a.order - b.order);
+    const projectStages = sortedStages.map((s: any, i: number) => ({
+      name: s.name,
+      order: i,
+      status: i === 0 ? 'in_progress' : 'pending',
+    }));
+
+    const project = await Project.create({
+      name,
+      description: description || '',
+      stages: projectStages,
+      currentStage: 0,
+      notes: (notes || []).map((n: string) => ({
+        content: n,
+        source: 'user',
+        createdAt: new Date(),
+      })),
+      reminders: (reminders || []).map((r: any) => ({
+        title: r.title,
+        datetime: new Date(r.datetime),
+        notifyChannels: [],
+        notified: false,
+        retryCount: 0,
+      })),
+    });
+
+    for (const task of tasks || []) {
+      const stageIndex = sortedStages.findIndex((s: any) => s.name === task.stageName);
+      const taskStages = projectStages.map((s: any) => ({ ...s }));
+      await Task.create({
+        projectId: project._id as any,
+        name: task.name,
+        description: task.description || '',
+        stages: taskStages,
+        currentStage: Math.max(0, stageIndex),
+      });
+    }
+
+    const result = await Project.findById(project._id);
+    res.status(201).json(result);
+  } catch (err) {
+    next(err);
+  }
+});
 
 // --- Core CRUD ---
 

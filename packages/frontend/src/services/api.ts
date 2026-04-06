@@ -267,6 +267,25 @@ export const reprocessDocument = (id: string) =>
 export const searchKnowledge = (data: { query: string; projectId?: string; limit?: number }) =>
   api.post('/documents/search', data).then((r) => r.data);
 
+// ---- Project Import ----
+
+export interface ImportAnalysis {
+  name: string;
+  description: string;
+  stages: { name: string; order: number }[];
+  tasks: { name: string; description: string; stageName: string }[];
+  notes: string[];
+  reminders: { title: string; datetime: string }[];
+}
+
+export const importAnalyzeDoc = (formData: FormData) =>
+  api.post<{ analysis: ImportAnalysis }>('/projects/import-analyze', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  }).then((r) => r.data);
+
+export const importConfirmProject = (data: ImportAnalysis) =>
+  api.post<Project>('/projects/import-confirm', data).then((r) => r.data);
+
 // ---- Search ----
 
 export interface SearchResult {

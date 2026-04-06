@@ -15,15 +15,34 @@ import {
   Space,
   Segmented,
   Empty,
+  Tabs,
+  Upload,
+  Spin,
 } from 'antd';
-import { PlusOutlined, ClockCircleOutlined, ProjectOutlined } from '@ant-design/icons';
+import {
+  PlusOutlined,
+  ClockCircleOutlined,
+  ProjectOutlined,
+  ImportOutlined,
+  InboxOutlined,
+  DeleteOutlined,
+  PlusCircleOutlined,
+} from '@ant-design/icons';
 import dayjs from 'dayjs';
 import type { Project, StageTemplate, Reminder } from '../types';
-import { getProjects, createProject, getTemplates } from '../services/api';
+import {
+  getProjects,
+  createProject,
+  getTemplates,
+  importAnalyzeDoc,
+  importConfirmProject,
+  ImportAnalysis,
+} from '../services/api';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useTheme } from '../hooks/useTheme';
 
 const { Title, Text } = Typography;
+const { Dragger } = Upload;
 
 const statusColorMap: Record<string, string> = {
   active: '#5e6ad2',
@@ -50,6 +69,12 @@ const Dashboard: React.FC = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [filter, setFilter] = useState<string>('all');
   const [form] = Form.useForm();
+
+  // Import state
+  const [activeTab, setActiveTab] = useState<string>('manual');
+  const [importFile, setImportFile] = useState<any>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [analysis, setAnalysis] = useState<ImportAnalysis | null>(null);
 
   const fetchProjects = async () => {
     setLoading(true);
@@ -87,6 +112,40 @@ const Dashboard: React.FC = () => {
       fetchProjects();
     } catch {
       // validation error or API error
+    }
+  };
+
+  const resetImportState = () => {
+    setImportFile(null);
+    setAnalysis(null);
+    setActiveTab('manual');
+  };
+
+  const handleAnalyze = async () => {
+    if (!importFile) return;
+    setAnalyzing(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', importFile);
+      const res = await importAnalyzeDoc(formData);
+      setAnalysis(res.analysis);
+    } catch {
+      message.error('文档分析失败，请检查文件格式');
+    } finally {
+      setAnalyzing(false);
+    }
+  };
+
+  const handleImportConfirm = async () => {
+    if (!analysis) return;
+    try {
+      await importConfirmProject(analysis);
+      message.success('项目导入成功');
+      setModalOpen(false);
+      resetImportState();
+      fetchProjects();
+    } catch {
+      message.error('创建项目失败');
     }
   };
 
@@ -165,6 +224,305 @@ const Dashboard: React.FC = () => {
     </Card>
   );
 
+  // Modal footer based on active tab and analysis state
+  const modalFooter = () => {
+    if (activeTab === 'manual') {
+      return [
+        <Button key="cancel" onClick={() => { setModalOpen(false); form.resetFields(); resetImportState(); }}>
+          取消
+        </Button>,
+        <Button key="create" type="primary" onClick={handleCreate}>
+          创建
+        </Button>,
+      ];
+    }
+    if (!analysis) {
+      return [
+        <Button key="cancel" onClick={() => { setModalOpen(false); resetImportState(); }}>
+          取消
+        </Button>,
+        <Button key="analyze" type="primary" disabled={!importFile} loading={analyzing} onClick={handleAnalyze}>
+          分析文档
+        </Button>,
+      ];
+    }
+    return [
+      <Button key="cancel" onClick={() => { setModalOpen(false); resetImportState(); }}>
+        取消
+      </Button>,
+      <Button key="back" onClick={() => setAnalysis(null)}>
+        重新上传
+      </Button>,
+      <Button key="confirm" type="primary" onClick={handleImportConfirm}>
+        确认创建
+      </Button>,
+    ];
+  };
+
+  const itemBorderStyle = {
+    border: isDark ? '1px solid rgba(255,255,255,0.12)' : '1px solid #e8e8e8',
+    borderRadius: 6,
+    padding: '8px 12px',
+    marginBottom: 8,
+  };
+
+  const renderImportTab = () => {
+    if (!analysis) {
+      return (
+        <Spin spinning={analyzing} tip="正在分析文档...">
+          <Dragger
+            accept=".pdf,.docx,.md,.txt,.csv,.xlsx,.xls"
+            beforeUpload={() => false}
+            maxCount={1}
+            onChange={(info) => {
+              if (info.fileList.length > 0) {
+                setImportFile(info.fileList[info.fileList.length - 1].originFileObj);
+              } else {
+                setImportFile(null);
+              }
+            }}
+            onRemove={() => setImportFile(null)}
+          >
+            <p className="ant-upload-drag-icon">
+              <InboxOutlined />
+            </p>
+            <p className="ant-upload-text">点击或拖拽文件到此区域上传</p>
+            <p className="ant-upload-hint">
+              支持 PDF、Word、Markdown、TXT、CSV、Excel 格式
+            </p>
+          </Dragger>
+        </Spin>
+      );
+    }
+
+    return (
+      <div style={{ maxHeight: 500, overflowY: 'auto', paddingRight: 4 }}>
+        {/* Project name */}
+        <div style={{ marginBottom: 16 }}>
+          <Text strong style={{ display: 'block', marginBottom: 6 }}>项目名称</Text>
+          <Input
+            value={analysis.name}
+            onChange={(e) => setAnalysis({ ...analysis, name: e.target.value })}
+          />
+        </div>
+
+        {/* Description */}
+        <div style={{ marginBottom: 16 }}>
+          <Text strong style={{ display: 'block', marginBottom: 6 }}>项目描述</Text>
+          <Input.TextArea
+            rows={2}
+            value={analysis.description}
+            onChange={(e) => setAnalysis({ ...analysis, description: e.target.value })}
+          />
+        </div>
+
+        {/* Stages */}
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+            <Text strong>阶段</Text>
+            <Button
+              size="small"
+              icon={<PlusCircleOutlined />}
+              onClick={() =>
+                setAnalysis({
+                  ...analysis,
+                  stages: [...analysis.stages, { name: '', order: analysis.stages.length }],
+                })
+              }
+            >
+              添加阶段
+            </Button>
+          </div>
+          {analysis.stages.map((stage, idx) => (
+            <div key={idx} style={{ display: 'flex', gap: 8, alignItems: 'center', ...itemBorderStyle }}>
+              <Input
+                style={{ flex: 1 }}
+                value={stage.name}
+                placeholder="阶段名称"
+                onChange={(e) => {
+                  const stages = analysis.stages.map((s, i) =>
+                    i === idx ? { ...s, name: e.target.value } : s
+                  );
+                  setAnalysis({ ...analysis, stages });
+                }}
+              />
+              <Button
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() => {
+                  const stages = analysis.stages.filter((_, i) => i !== idx);
+                  setAnalysis({ ...analysis, stages });
+                }}
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Tasks */}
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+            <Text strong>任务</Text>
+            <Button
+              size="small"
+              icon={<PlusCircleOutlined />}
+              onClick={() =>
+                setAnalysis({
+                  ...analysis,
+                  tasks: [
+                    ...analysis.tasks,
+                    { name: '', description: '', stageName: analysis.stages[0]?.name || '' },
+                  ],
+                })
+              }
+            >
+              添加任务
+            </Button>
+          </div>
+          {analysis.tasks.map((task, idx) => (
+            <div key={idx} style={{ ...itemBorderStyle }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6 }}>
+                <Input
+                  style={{ flex: 1 }}
+                  value={task.name}
+                  placeholder="任务名称"
+                  onChange={(e) => {
+                    const tasks = analysis.tasks.map((t, i) =>
+                      i === idx ? { ...t, name: e.target.value } : t
+                    );
+                    setAnalysis({ ...analysis, tasks });
+                  }}
+                />
+                <Select
+                  style={{ width: 140 }}
+                  value={task.stageName || undefined}
+                  placeholder="选择阶段"
+                  options={analysis.stages.map((s) => ({ label: s.name, value: s.name }))}
+                  onChange={(val) => {
+                    const tasks = analysis.tasks.map((t, i) =>
+                      i === idx ? { ...t, stageName: val } : t
+                    );
+                    setAnalysis({ ...analysis, tasks });
+                  }}
+                />
+                <Button
+                  size="small"
+                  danger
+                  icon={<DeleteOutlined />}
+                  onClick={() => {
+                    const tasks = analysis.tasks.filter((_, i) => i !== idx);
+                    setAnalysis({ ...analysis, tasks });
+                  }}
+                />
+              </div>
+              <Input
+                value={task.description}
+                placeholder="任务描述（可选）"
+                onChange={(e) => {
+                  const tasks = analysis.tasks.map((t, i) =>
+                    i === idx ? { ...t, description: e.target.value } : t
+                  );
+                  setAnalysis({ ...analysis, tasks });
+                }}
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Notes */}
+        <div style={{ marginBottom: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+            <Text strong>备注</Text>
+            <Button
+              size="small"
+              icon={<PlusCircleOutlined />}
+              onClick={() => setAnalysis({ ...analysis, notes: [...analysis.notes, ''] })}
+            >
+              添加备注
+            </Button>
+          </div>
+          {analysis.notes.map((note, idx) => (
+            <div key={idx} style={{ display: 'flex', gap: 8, alignItems: 'center', ...itemBorderStyle }}>
+              <Input
+                style={{ flex: 1 }}
+                value={note}
+                placeholder="备注内容"
+                onChange={(e) => {
+                  const notes = analysis.notes.map((n, i) => (i === idx ? e.target.value : n));
+                  setAnalysis({ ...analysis, notes });
+                }}
+              />
+              <Button
+                size="small"
+                danger
+                icon={<DeleteOutlined />}
+                onClick={() => {
+                  const notes = analysis.notes.filter((_, i) => i !== idx);
+                  setAnalysis({ ...analysis, notes });
+                }}
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Reminders */}
+        <div style={{ marginBottom: 8 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+            <Text strong>提醒</Text>
+            <Button
+              size="small"
+              icon={<PlusCircleOutlined />}
+              onClick={() =>
+                setAnalysis({
+                  ...analysis,
+                  reminders: [...analysis.reminders, { title: '', datetime: '' }],
+                })
+              }
+            >
+              添加提醒
+            </Button>
+          </div>
+          {analysis.reminders.map((reminder, idx) => (
+            <div key={idx} style={{ ...itemBorderStyle }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6 }}>
+                <Input
+                  style={{ flex: 1 }}
+                  value={reminder.title}
+                  placeholder="提醒标题"
+                  onChange={(e) => {
+                    const reminders = analysis.reminders.map((r, i) =>
+                      i === idx ? { ...r, title: e.target.value } : r
+                    );
+                    setAnalysis({ ...analysis, reminders });
+                  }}
+                />
+                <Button
+                  size="small"
+                  danger
+                  icon={<DeleteOutlined />}
+                  onClick={() => {
+                    const reminders = analysis.reminders.filter((_, i) => i !== idx);
+                    setAnalysis({ ...analysis, reminders });
+                  }}
+                />
+              </div>
+              <Input
+                value={reminder.datetime}
+                placeholder="时间 (YYYY-MM-DD HH:mm)"
+                onChange={(e) => {
+                  const reminders = analysis.reminders.map((r, i) =>
+                    i === idx ? { ...r, datetime: e.target.value } : r
+                  );
+                  setAnalysis({ ...analysis, reminders });
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
@@ -172,9 +530,18 @@ const Dashboard: React.FC = () => {
           <ProjectOutlined style={{ marginRight: 8 }} />
           项目列表
         </Title>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)} size={isMobile ? 'middle' : 'large'}>
-          新建项目
-        </Button>
+        <Space>
+          <Button
+            icon={<ImportOutlined />}
+            onClick={() => { setModalOpen(true); setActiveTab('import'); }}
+            size={isMobile ? 'middle' : 'large'}
+          >
+            从文档导入
+          </Button>
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)} size={isMobile ? 'middle' : 'large'}>
+            新建项目
+          </Button>
+        </Space>
       </div>
 
       <div style={{ marginBottom: 16, overflowX: 'auto' }}>
@@ -285,28 +652,45 @@ const Dashboard: React.FC = () => {
       )}
 
       <Modal
-        title="新建项目"
+        title={activeTab === 'manual' ? '新建项目' : '从文档导入'}
         open={modalOpen}
-        onOk={handleCreate}
-        onCancel={() => { setModalOpen(false); form.resetFields(); }}
-        okText="创建"
-        cancelText="取消"
+        onCancel={() => { setModalOpen(false); form.resetFields(); resetImportState(); }}
+        footer={modalFooter()}
+        width={activeTab === 'import' && analysis ? 700 : 520}
+        destroyOnClose
       >
-        <Form form={form} layout="vertical">
-          <Form.Item name="name" label="项目名称" rules={[{ required: true, message: '请输入项目名称' }]}>
-            <Input placeholder="请输入项目名称" />
-          </Form.Item>
-          <Form.Item name="description" label="项目描述">
-            <Input.TextArea rows={3} placeholder="请输入项目描述" />
-          </Form.Item>
-          <Form.Item name="stageTemplateId" label="阶段模板">
-            <Select
-              allowClear
-              placeholder="选择阶段模板（可选）"
-              options={templates.map((t) => ({ label: t.name, value: t._id }))}
-            />
-          </Form.Item>
-        </Form>
+        <Tabs
+          activeKey={activeTab}
+          onChange={(key) => { setActiveTab(key); if (key === 'manual') { setAnalysis(null); setImportFile(null); } }}
+          items={[
+            {
+              key: 'manual',
+              label: '手动创建',
+              children: (
+                <Form form={form} layout="vertical">
+                  <Form.Item name="name" label="项目名称" rules={[{ required: true, message: '请输入项目名称' }]}>
+                    <Input placeholder="请输入项目名称" />
+                  </Form.Item>
+                  <Form.Item name="description" label="项目描述">
+                    <Input.TextArea rows={3} placeholder="请输入项目描述" />
+                  </Form.Item>
+                  <Form.Item name="stageTemplateId" label="阶段模板">
+                    <Select
+                      allowClear
+                      placeholder="选择阶段模板（可选）"
+                      options={templates.map((t) => ({ label: t.name, value: t._id }))}
+                    />
+                  </Form.Item>
+                </Form>
+              ),
+            },
+            {
+              key: 'import',
+              label: '从文档导入',
+              children: renderImportTab(),
+            },
+          ]}
+        />
       </Modal>
     </div>
   );

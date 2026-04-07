@@ -100,8 +100,9 @@ export async function askQuestion(question: string): Promise<string> {
   const { client, model } = await getAIClient();
 
   // Gather all data from the database as context
-  const projects = await Project.find().lean();
-  const tasks = await Task.find().lean();
+  const projects = await Project.find().sort({ updatedAt: -1 }).limit(50).lean();
+  const projectIds = projects.map((p) => String(p._id));
+  const tasks = await Task.find({ projectId: { $in: projectIds } }).sort({ updatedAt: -1 }).limit(200).lean();
   const templates = await StageTemplate.find().lean();
 
   const context = JSON.stringify({

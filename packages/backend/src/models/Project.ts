@@ -41,6 +41,9 @@ const ProjectSchema = new Schema<ProjectDocument>({
   status: { type: String, enum: ['active', 'completed', 'archived'], default: 'active' },
 }, { timestamps: true });
 
+ProjectSchema.index({ status: 1, updatedAt: -1 });
+ProjectSchema.index({ createdAt: -1 });
+
 export const Project = mongoose.model<ProjectDocument>('Project', ProjectSchema);
 
 // Export sub-schemas for reuse

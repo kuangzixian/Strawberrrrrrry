@@ -11,9 +11,12 @@ describe('Health', () => {
     await teardownTestDB();
   });
 
-  it('GET /api/v1/health returns 200', async () => {
+  it('GET /api/v1/health should return health status with checks', async () => {
     const res = await request(app).get('/api/v1/health');
     expect(res.status).toBe(200);
-    expect(res.body).toHaveProperty('status', 'ok');
+    expect(res.body.status).toBe('ok');
+    expect(res.body.checks).toBeDefined();
+    expect(res.body.checks.mongodb).toBe('ok');
+    expect(res.body.uptime).toBeGreaterThan(0);
   });
 });

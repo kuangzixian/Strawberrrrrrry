@@ -150,7 +150,7 @@ router.post('/import-analyze-text', validate(importAnalyzeTextSchema), async (re
       res.status(400).json({ error: `Unsupported file format: ${ext}` });
       return;
     }
-    filePath = path.join(UPLOADS_DIR, `${Date.now()}-import-${filename}`);
+    filePath = path.join(UPLOADS_DIR, `${Date.now()}-import-${path.basename(filename)}`);
     if (encoding === 'base64') {
       await fs.writeFile(filePath, Buffer.from(content, 'base64'));
     } else {

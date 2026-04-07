@@ -56,14 +56,18 @@ async function parseCSV(filePath: string): Promise<ParseResult> {
 }
 
 async function parseExcel(filePath: string): Promise<ParseResult> {
-  const XLSX = await import('xlsx');
-  const workbook = XLSX.readFile(filePath);
+  const ExcelJS = await import('exceljs');
+  const workbook = new ExcelJS.default.Workbook();
+  await workbook.xlsx.readFile(filePath);
   const lines: string[] = [];
-  for (const sheetName of workbook.SheetNames) {
-    const sheet = workbook.Sheets[sheetName];
-    const csv = XLSX.utils.sheet_to_csv(sheet);
-    lines.push(`--- ${sheetName} ---\n${csv}`);
-  }
+  workbook.eachSheet((sheet) => {
+    const rows: string[] = [];
+    sheet.eachRow((row) => {
+      const values = (row.values as any[]).slice(1); // row.values is 1-indexed
+      rows.push(values.map((v) => (v != null ? String(v) : '')).join(' | '));
+    });
+    lines.push(`--- ${sheet.name} ---\n${rows.join('\n')}`);
+  });
   return { text: lines.join('\n\n') };
 }
 

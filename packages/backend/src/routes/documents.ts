@@ -118,7 +118,7 @@ router.post('/upload-text', validate(uploadTextSchema), async (req: Request, res
       return;
     }
 
-    const filePath = path.join(UPLOADS_DIR, `${Date.now()}-${filename}`);
+    const filePath = path.join(UPLOADS_DIR, `${Date.now()}-${path.basename(filename)}`);
 
     if (encoding === 'base64') {
       const buffer = Buffer.from(content, 'base64');

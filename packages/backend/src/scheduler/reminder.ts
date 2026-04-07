@@ -8,6 +8,10 @@ import { sendNotification } from '../services/notification.js';
 async function processReminders(): Promise<void> {
   const now = new Date();
 
+  // Pre-load all channels to avoid N+1 queries
+  const allChannels = await NotificationChannel.find().lean();
+  const channelMap = new Map(allChannels.map(c => [String(c._id), c]));
+
   // Query projects with due, un-notified reminders
   const projects = await Project.find({
     reminders: {
@@ -22,12 +26,14 @@ async function processReminders(): Promise<void> {
     for (const reminder of project.reminders) {
       if (reminder.notified !== false || new Date(reminder.datetime) > now) continue;
 
+      const sentLogs: { success: boolean }[] = [];
+
       for (const channelId of reminder.notifyChannels) {
         let success = false;
         let error: string | undefined;
 
         try {
-          const channel = await NotificationChannel.findById(channelId);
+          const channel = channelMap.get(String(channelId));
           if (!channel) {
             error = `Channel ${channelId} not found`;
             throw new Error(error);
@@ -39,7 +45,7 @@ async function processReminders(): Promise<void> {
           );
           const to = contact?.address;
 
-          await sendNotification(channel.toObject(), {
+          await sendNotification(channel, {
             title: reminder.title,
             body: `Reminder: ${reminder.title} for ${project.name}`,
             to,
@@ -54,17 +60,31 @@ async function processReminders(): Promise<void> {
         await NotificationLog.create({
           reminderId: reminder._id,
           channelId,
-          channelType: success ? (await NotificationChannel.findById(channelId))?.type : undefined,
+          channelType: success ? channelMap.get(String(channelId))?.type : undefined,
           success,
           error,
         });
+
+        sentLogs.push({ success });
       }
 
       // Update reminder status
-      if (reminder.notifyChannels.length === 0 || true) {
+      if (reminder.notifyChannels.length === 0) {
         // Check if all channels succeeded by querying logs
         const logs = await NotificationLog.find({ reminderId: reminder._id });
         const allSuccess = logs.length > 0 && logs.every((l) => l.success);
+
+        if (allSuccess) {
+          reminder.notified = true;
+        } else {
+          reminder.retryCount = (reminder.retryCount || 0) + 1;
+          if (reminder.retryCount >= 3) {
+            (reminder as any).notified = 'failed';
+          }
+        }
+      } else {
+        // Use the logs we just created — no extra DB query needed
+        const allSuccess = sentLogs.length > 0 && sentLogs.every((l) => l.success);
 
         if (allSuccess) {
           reminder.notified = true;
@@ -94,18 +114,20 @@ async function processReminders(): Promise<void> {
     for (const reminder of task.reminders) {
       if (reminder.notified !== false || new Date(reminder.datetime) > now) continue;
 
+      const sentLogs: { success: boolean }[] = [];
+
       for (const channelId of reminder.notifyChannels) {
         let success = false;
         let error: string | undefined;
 
         try {
-          const channel = await NotificationChannel.findById(channelId);
+          const channel = channelMap.get(String(channelId));
           if (!channel) {
             error = `Channel ${channelId} not found`;
             throw new Error(error);
           }
 
-          await sendNotification(channel.toObject(), {
+          await sendNotification(channel, {
             title: reminder.title,
             body: `Reminder: ${reminder.title} for ${task.name}`,
           });
@@ -118,15 +140,16 @@ async function processReminders(): Promise<void> {
         await NotificationLog.create({
           reminderId: reminder._id,
           channelId,
-          channelType: success ? (await NotificationChannel.findById(channelId))?.type : undefined,
+          channelType: success ? channelMap.get(String(channelId))?.type : undefined,
           success,
           error,
         });
+
+        sentLogs.push({ success });
       }
 
-      // Update reminder status
-      const logs = await NotificationLog.find({ reminderId: reminder._id });
-      const allSuccess = logs.length > 0 && logs.every((l) => l.success);
+      // Use the logs we just created — no extra DB query needed
+      const allSuccess = sentLogs.length > 0 && sentLogs.every((l) => l.success);
 
       if (allSuccess) {
         reminder.notified = true;

@@ -173,8 +173,8 @@ router.post('/import-analyze-text', validate(importAnalyzeTextSchema), async (re
 router.post('/import-confirm', validate(importAnalysisSchema), async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { name, description, stages, tasks, notes, reminders } = req.body;
-    const sortedStages = stages.sort((a: any, b: any) => a.order - b.order);
-    const projectStages = sortedStages.map((s: any, i: number) => ({
+    const sortedStages = [...stages].sort((a, b) => a.order - b.order);
+    const projectStages = sortedStages.map((s, i) => ({
       name: s.name,
       order: i,
       status: i === 0 ? 'in_progress' : 'pending',
@@ -200,8 +200,8 @@ router.post('/import-confirm', validate(importAnalysisSchema), async (req: Reque
     });
 
     for (const task of tasks || []) {
-      const stageIndex = sortedStages.findIndex((s: any) => s.name === task.stageName);
-      const taskStages = projectStages.map((s: any) => ({ ...s }));
+      const stageIndex = sortedStages.findIndex((s) => s.name === task.stageName);
+      const taskStages = projectStages.map((s) => ({ ...s }));
       await Task.create({
         projectId: project._id as any,
         name: task.name,

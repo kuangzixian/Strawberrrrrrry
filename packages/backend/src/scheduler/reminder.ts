@@ -4,6 +4,7 @@ import { Task } from '../models/Task.js';
 import { NotificationChannel } from '../models/NotificationChannel.js';
 import { NotificationLog } from '../models/NotificationLog.js';
 import { sendNotification } from '../services/notification.js';
+import logger from '../logger.js';
 
 async function processReminders(): Promise<void> {
   const now = new Date();
@@ -41,7 +42,7 @@ async function processReminders(): Promise<void> {
 
           // Check contacts for matching channelId to get address
           const contact = project.contacts?.find(
-            (c: any) => c.channelId?.toString() === channelId.toString(),
+            (c: { channelId?: { toString(): string }; address?: string }) => c.channelId?.toString() === String(channelId),
           );
           const to = contact?.address;
 
@@ -79,7 +80,8 @@ async function processReminders(): Promise<void> {
         } else {
           reminder.retryCount = (reminder.retryCount || 0) + 1;
           if (reminder.retryCount >= 3) {
-            (reminder as any).notified = 'failed';
+            // Schema allows string | boolean for notified; Mongoose subdoc mutation requires cast
+            (reminder.notified as any) = 'failed';
           }
         }
       } else {
@@ -91,7 +93,8 @@ async function processReminders(): Promise<void> {
         } else {
           reminder.retryCount = (reminder.retryCount || 0) + 1;
           if (reminder.retryCount >= 3) {
-            (reminder as any).notified = 'failed';
+            // Schema allows string | boolean for notified; Mongoose subdoc mutation requires cast
+            (reminder.notified as any) = 'failed';
           }
         }
       }
@@ -170,9 +173,9 @@ export function startReminderScheduler(): void {
     try {
       await processReminders();
     } catch (err) {
-      console.error('Reminder scheduler error:', err);
+      logger.error({ err }, 'Reminder scheduler error');
     }
   });
 
-  console.log('Reminder scheduler started (every minute)');
+  logger.info('Reminder scheduler started (every minute)');
 }

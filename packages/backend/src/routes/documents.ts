@@ -8,6 +8,7 @@ import { validate } from '../middleware/validate.js';
 import { processDocument } from '../services/document.js';
 import { generateEmbedding, searchSimilarChunks } from '../services/embedding.js';
 import { SUPPORTED_MIMETYPES, EXT_TO_MIMETYPE } from '../services/parser.js';
+import logger from '../logger.js';
 
 const router = Router();
 
@@ -91,7 +92,7 @@ router.post('/upload', upload.single('file'), async (req: Request, res: Response
     });
 
     // Process async
-    setImmediate(() => processDocument(String(doc._id)).catch(console.error));
+    setImmediate(() => processDocument(String(doc._id)).catch((err) => logger.error({ err }, 'Document processing failed')));
 
     res.status(201).json(doc);
   } catch (err) {
@@ -140,7 +141,7 @@ router.post('/upload-text', validate(uploadTextSchema), async (req: Request, res
       status: 'processing',
     });
 
-    setImmediate(() => processDocument(String(doc._id)).catch(console.error));
+    setImmediate(() => processDocument(String(doc._id)).catch((err) => logger.error({ err }, 'Document processing failed')));
 
     res.status(201).json(doc);
   } catch (err) {
@@ -162,7 +163,7 @@ router.post('/:id/reprocess', async (req: Request, res: Response, next: NextFunc
     doc.errorMessage = null;
     await doc.save();
 
-    setImmediate(() => processDocument(String(doc._id)).catch(console.error));
+    setImmediate(() => processDocument(String(doc._id)).catch((err) => logger.error({ err }, 'Document processing failed')));
 
     res.json(doc);
   } catch (err) {

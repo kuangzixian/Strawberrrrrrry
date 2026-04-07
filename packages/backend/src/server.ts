@@ -5,6 +5,7 @@ import { StageTemplate } from './models/StageTemplate.js';
 import { Document, DocumentChunk } from './models/Document.js';
 import fs from 'fs';
 import path from 'path';
+import logger from './logger.js';
 
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://localhost:27017/strawberry';
 const PORT = process.env.PORT || 4000;
@@ -37,13 +38,13 @@ async function seedDefaultTemplates() {
     },
   ]);
 
-  console.log('Seeded default stage templates');
+  logger.info('Seeded default stage templates');
 }
 
 mongoose
   .connect(MONGODB_URI)
   .then(async () => {
-    console.log('Connected to MongoDB');
+    logger.info('Connected to MongoDB');
     await seedDefaultTemplates();
 
     // Ensure uploads directory exists
@@ -56,14 +57,14 @@ mongoose
       { $set: { status: 'error', errorMessage: 'Processing interrupted, please reprocess.' } },
     );
     if (interrupted.modifiedCount > 0) {
-      console.log(`Recovered ${interrupted.modifiedCount} interrupted document(s)`);
+      logger.info(`Recovered ${interrupted.modifiedCount} interrupted document(s)`);
     }
 
     app.listen(PORT, () => {
-      console.log(`Server listening on port ${PORT}`);
+      logger.info(`Server listening on port ${PORT}`);
     });
   })
   .catch((err) => {
-    console.error('Failed to connect to MongoDB:', err);
+    logger.error({ err }, 'Failed to connect to MongoDB');
     process.exit(1);
   });
